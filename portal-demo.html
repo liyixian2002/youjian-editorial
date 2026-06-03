@@ -1,0 +1,2097 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>有间编辑部｜门户 / 工作台</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', sans-serif;
+  background: linear-gradient(135deg, #0d1117 0%, #0f1923 40%, #111820 70%, #0d1117 100%);
+  color: #e2e8f0;
+  height: 100vh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ── 顶부 ── */
+.header {
+  padding: 14px 24px 12px;
+  border-bottom: 1px solid rgba(255,255,255,0.06);
+  background: linear-gradient(180deg, rgba(13,17,23,0.95) 0%, rgba(15,25,35,0.8) 100%);
+  flex-shrink: 0;
+}
+.header-label { font-size: 10px; letter-spacing: 2.5px; color: #4a6080; text-transform: uppercase; margin-bottom: 3px; }
+.header-title { font-size: 19px; font-weight: 700; color: #fff; letter-spacing: -0.3px; }
+.header-title span { color: #f97316; }
+.header-sub { font-size: 11px; color: #4a6080; margin-top: 2px; }
+.header-status { display: flex; gap: 16px; margin-top: 7px; }
+.status-dot { display: flex; align-items: center; gap: 5px; font-size: 11px; color: #6b8aaa; }
+.status-dot::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: #22c55e; box-shadow: 0 0 6px #22c55e; animation: pulse 2s infinite; }
+.status-dot.idle::before { background: #6b8aaa; box-shadow: none; animation: none; }
+.status-dot.warning::before { background: #f97316; box-shadow: 0 0 6px #f97316; }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+/* ── Session 侧边栏 ── */
+.sess-toggle {
+  display: flex; align-items: center; justify-content: center;
+  width: 32px; height: 32px; border-radius: 8px;
+  background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.08);
+  cursor: pointer; transition: all 0.2s; flex-shrink: 0;
+  margin-left: auto;
+}
+.sess-toggle:hover { background: rgba(249,115,22,0.12); border-color: rgba(249,115,22,0.3); }
+.sess-toggle svg { width: 14px; height: 14px; stroke: #6b8aaa; transition: stroke 0.2s; }
+.sess-toggle:hover svg { stroke: #f97316; }
+/* 有活跃 session 时显示小橙点 */
+.sess-toggle.has-live::after {
+  content: ''; position: absolute; top: 6px; right: 6px;
+  width: 6px; height: 6px; border-radius: 50%;
+  background: #f97316; box-shadow: 0 0 5px #f97316;
+  animation: pulse 2s infinite;
+}
+.sess-toggle { position: relative; }
+
+.sess-overlay {
+  position: fixed; inset: 0; z-index: 1400;
+  background: rgba(5,10,18,0.5); backdrop-filter: blur(3px);
+  opacity: 0; pointer-events: none; transition: opacity 0.25s;
+}
+.sess-overlay.open { opacity: 1; pointer-events: all; }
+
+.sess-panel {
+  position: fixed; top: 0; left: 0; bottom: 0; width: 280px;
+  background: linear-gradient(180deg, #0d1520 0%, #0a1018 100%);
+  border-right: 1px solid rgba(255,255,255,0.07);
+  z-index: 1401;
+  transform: translateX(-100%);
+  transition: transform 0.3s cubic-bezier(0.4,0,0.2,1);
+  display: flex; flex-direction: column;
+}
+.sess-overlay.open .sess-panel { transform: translateX(0); }
+
+.sess-panel-header {
+  padding: 18px 18px 14px;
+  border-bottom: 1px solid rgba(255,255,255,0.06);
+  display: flex; align-items: center; justify-content: space-between;
+  flex-shrink: 0;
+}
+.sess-panel-title { font-size: 12px; font-weight: 700; color: #94a3b8; letter-spacing: 1.5px; text-transform: uppercase; }
+.sess-panel-close {
+  width: 26px; height: 26px; border-radius: 6px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 12px; color: #475569; cursor: pointer;
+  transition: all 0.15s;
+}
+.sess-panel-close:hover { background: rgba(255,255,255,0.07); color: #94a3b8; }
+
+.sess-list { flex: 1; overflow-y: auto; padding: 10px 10px; }
+.sess-list::-webkit-scrollbar { width: 3px; }
+.sess-list::-webkit-scrollbar-thumb { background: #1e2d3d; border-radius: 2px; }
+
+.sess-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 12px; border-radius: 10px; margin-bottom: 4px;
+  cursor: pointer; transition: background 0.15s;
+  border: 1px solid transparent;
+}
+.sess-item:hover { background: rgba(255,255,255,0.04); }
+.sess-item.active {
+  background: rgba(249,115,22,0.08);
+  border-color: rgba(249,115,22,0.2);
+}
+.sess-dot {
+  width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0;
+}
+.sess-dot.live { background: #f97316; box-shadow: 0 0 6px #f97316; animation: pulse 2s infinite; }
+.sess-dot.done { background: #22c55e; box-shadow: 0 0 5px #22c55e; }
+.sess-dot.idle { background: #2d3f52; }
+
+.sess-info { flex: 1; min-width: 0; }
+.sess-name { font-size: 13px; font-weight: 500; color: #cbd5e1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 3px; }
+.sess-item.active .sess-name { color: #f97316; }
+.sess-badge {
+  display: inline-flex; align-items: center; gap: 4px;
+  font-size: 10px; font-weight: 600; padding: 1px 7px; border-radius: 20px;
+}
+.sess-badge.live { color: #f97316; background: rgba(249,115,22,0.12); }
+.sess-badge.done { color: #22c55e; background: rgba(34,197,94,0.1); }
+.sess-badge.idle { color: #475569; background: rgba(71,85,105,0.12); }
+
+.sess-del {
+  width: 20px; height: 20px; border-radius: 5px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 10px; color: #2d3f52; flex-shrink: 0;
+  transition: all 0.15s; opacity: 0;
+}
+.sess-item:hover .sess-del { opacity: 1; color: #475569; }
+.sess-item:hover .sess-del:hover { background: rgba(239,68,68,0.12); color: #ef4444; }
+
+.sess-panel-footer {
+  padding: 12px 10px 16px;
+  border-top: 1px solid rgba(255,255,255,0.05);
+  flex-shrink: 0;
+}
+.sess-new-btn {
+  width: 100%; padding: 10px; border-radius: 10px;
+  background: rgba(249,115,22,0.08); border: 1px dashed rgba(249,115,22,0.25);
+  color: #f97316; font-size: 12px; font-weight: 600;
+  cursor: pointer; transition: all 0.2s;
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+}
+.sess-new-btn:hover { background: rgba(249,115,22,0.14); border-color: rgba(249,115,22,0.4); }
+
+/* ── 需求条 ── */
+.brief-bar {
+  padding: 9px 24px;
+  background: linear-gradient(90deg, rgba(249,115,22,0.08) 0%, rgba(249,115,22,0.03) 100%);
+  border-bottom: 1px solid rgba(249,115,22,0.15);
+  display: flex; align-items: center; gap: 12px; flex-shrink: 0;
+}
+.brief-tag { font-size: 10px; font-weight: 600; color: #f97316; letter-spacing: 1px; white-space: nowrap; background: rgba(249,115,22,0.12); padding: 3px 8px; border-radius: 4px; }
+.brief-text { font-size: 12px; color: #8b9ab0; flex: 1; }
+.brief-text strong { color: #cbd5e1; }
+.brief-edit { font-size: 11px; color: #4a6080; border: 1px solid #2a3a4a; padding: 3px 10px; border-radius: 4px; cursor: pointer; white-space: nowrap; transition: all 0.2s; }
+.brief-edit:hover { border-color: #f97316; color: #f97316; }
+
+/* ── 三栏 ── */
+.main { display: flex; flex: 1; overflow: hidden; }
+
+.col-left { width: 25%; border-right: 1px solid rgba(255,255,255,0.05); overflow-y: auto; padding: 14px; background: linear-gradient(180deg, rgba(10,15,22,0.6) 0%, rgba(13,20,30,0.4) 100%); flex-shrink: 0; }
+.col-left::-webkit-scrollbar { width: 3px; }
+.col-left::-webkit-scrollbar-thumb { background: #2a3a4a; border-radius: 2px; }
+
+.col-mid { width: 30%; border-right: 1px solid rgba(255,255,255,0.05); overflow-y: auto; padding: 14px; flex-shrink: 0; }
+.col-mid::-webkit-scrollbar { width: 3px; }
+.col-mid::-webkit-scrollbar-thumb { background: #2a3a4a; border-radius: 2px; }
+
+.col-right { flex: 1; display: flex; flex-direction: column; overflow: hidden; background: linear-gradient(180deg, rgba(13,17,23,0.3) 0%, rgba(10,15,22,0.5) 100%); }
+
+/* ── 通用 ── */
+.section-label { font-size: 10px; font-weight: 600; letter-spacing: 2px; color: #f97316; text-transform: uppercase; margin-bottom: 5px; }
+.section-title { font-size: 13px; font-weight: 600; color: #e2e8f0; margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between; }
+.section-title .badge { font-size: 10px; font-weight: 500; color: #6b8aaa; background: rgba(107,138,170,0.1); padding: 2px 8px; border-radius: 10px; }
+.tag { font-size: 10px; padding: 2px 7px; border-radius: 4px; font-weight: 500; }
+.tag-orange { background: rgba(249,115,22,0.15); color: #f97316; }
+.tag-green { background: rgba(34,197,94,0.12); color: #22c55e; }
+.tag-blue { background: rgba(96,165,250,0.12); color: #60a5fa; }
+.tag-gray { background: rgba(107,138,170,0.1); color: #6b8aaa; }
+.divider { height: 1px; background: rgba(255,255,255,0.04); margin: 10px 0; }
+
+/* ── 左栏组件 ── */
+.snapshot { display: flex; background: linear-gradient(135deg, #1a2332 0%, #161e2d 100%); border: 1px solid rgba(255,255,255,0.06); border-radius: 8px; overflow: hidden; margin-bottom: 12px; }
+.snapshot-item { flex: 1; padding: 10px 8px; text-align: center; border-right: 1px solid rgba(255,255,255,0.05); }
+.snapshot-item:last-child { border-right: none; }
+.snapshot-num { font-size: 22px; font-weight: 700; color: #fff; line-height: 1; margin-bottom: 3px; }
+.snapshot-num.orange { color: #f97316; }
+.snapshot-num.green { color: #22c55e; }
+.snapshot-label { font-size: 10px; color: #4a6080; }
+
+.hot-item { display: flex; align-items: flex-start; gap: 8px; padding: 8px 10px; background: linear-gradient(135deg, #1a2332 0%, #161e2d 100%); border: 1px solid rgba(255,255,255,0.05); border-radius: 6px; margin-bottom: 5px; cursor: pointer; transition: all 0.2s; }
+.hot-item:hover { border-color: rgba(249,115,22,0.25); }
+.hot-item.active { border-left: 2px solid #f97316; background: linear-gradient(135deg, #1e2a3a 0%, #1a2235 100%); }
+.hot-rank { font-size: 11px; font-weight: 700; color: #f97316; min-width: 14px; margin-top: 1px; }
+.hot-rank.dim { color: #4a6080; }
+.hot-title { font-size: 12px; font-weight: 500; color: #cbd5e1; line-height: 1.4; margin-bottom: 3px; }
+.hot-meta { display: flex; align-items: center; gap: 6px; }
+.hot-stars { font-size: 10px; color: #f97316; }
+.hot-source { font-size: 10px; color: #4a6080; }
+
+.case-row { display: flex; gap: 8px; margin-bottom: 8px; }
+.case-card { flex: 1; background: linear-gradient(135deg, #1a2332 0%, #161e2d 100%); border: 1px solid rgba(255,255,255,0.06); border-radius: 8px; padding: 9px; }
+.case-brand { font-size: 10px; font-weight: 600; color: #6b8aaa; letter-spacing: 1px; margin-bottom: 3px; }
+.case-title { font-size: 11px; font-weight: 600; color: #e2e8f0; line-height: 1.4; margin-bottom: 5px; }
+.case-result { font-size: 13px; font-weight: 700; color: #22c55e; margin-bottom: 1px; }
+.case-result-label { font-size: 10px; color: #4a6080; }
+
+.card { background: linear-gradient(135deg, #1a2332 0%, #161e2d 100%); border: 1px solid rgba(255,255,255,0.06); border-radius: 8px; padding: 10px; margin-bottom: 8px; }
+.card-label { font-size: 10px; font-weight: 600; letter-spacing: 1px; margin-bottom: 4px; }
+.card-title { font-size: 12px; font-weight: 600; color: #e2e8f0; line-height: 1.4; margin-bottom: 3px; }
+.card-desc { font-size: 11px; color: #6b8aaa; line-height: 1.5; }
+
+/* ── 中栏组件 ── */
+.intent-card { background: linear-gradient(135deg, #1e2a3a 0%, #1a2235 100%); border: 1px solid rgba(249,115,22,0.2); border-radius: 8px; padding: 12px; margin-bottom: 12px; }
+.intent-title { font-size: 12px; font-weight: 600; color: #f97316; letter-spacing: 1px; margin-bottom: 8px; }
+.intent-body { font-size: 12px; color: #cbd5e1; line-height: 1.7; margin-bottom: 10px; }
+.intent-body strong { color: #fff; }
+.intent-tags { display: flex; flex-wrap: wrap; gap: 5px; }
+
+.goal-card { background: linear-gradient(135deg, #1a2332 0%, #161e2d 100%); border: 1px solid rgba(255,255,255,0.06); border-radius: 8px; padding: 10px; margin-bottom: 10px; }
+.goal-row { display: flex; align-items: flex-start; gap: 8px; padding: 5px 0; border-bottom: 1px solid rgba(255,255,255,0.04); }
+.goal-row:last-child { border-bottom: none; padding-bottom: 0; }
+.goal-key { font-size: 11px; color: #4a6080; min-width: 56px; padding-top: 1px; }
+.goal-val { font-size: 12px; color: #cbd5e1; line-height: 1.5; flex: 1; }
+
+/* ── 预期交付卡片（可点击高亮） ── */
+.delivery-card { background: linear-gradient(135deg, #1a2332 0%, #161e2d 100%); border: 1px solid rgba(255,255,255,0.06); border-radius: 8px; padding: 10px; margin-bottom: 12px; }
+.delivery-row { display: flex; align-items: flex-start; gap: 8px; padding: 6px 8px; border-radius: 6px; margin-bottom: 2px; transition: background 0.2s; }
+.delivery-row.active-phase { background: rgba(249,115,22,0.08); border: 1px solid rgba(249,115,22,0.2); }
+.delivery-row.done-phase { background: rgba(34,197,94,0.06); border: 1px solid rgba(34,197,94,0.15); }
+.delivery-time { font-size: 11px; font-weight: 700; min-width: 44px; padding-top: 1px; }
+.delivery-desc { font-size: 11px; color: #8b9ab0; line-height: 1.5; flex: 1; }
+.delivery-check { font-size: 12px; margin-left: 4px; }
+
+/* ── Agent chips ── */
+.agent-chip { font-size: 10px; padding: 3px 8px; border-radius: 10px; font-weight: 500; border: 1px solid transparent; }
+.agent-chip.owner { background: rgba(96,165,250,0.1); color: #60a5fa; border-color: rgba(96,165,250,0.2); }
+.agent-chip.editor { background: rgba(255,255,255,0.06); color: #e2e8f0; border-color: rgba(255,255,255,0.1); }
+.agent-chip.devil { background: rgba(249,115,22,0.1); color: #f97316; border-color: rgba(249,115,22,0.25); }
+.agent-chip.content { background: rgba(34,197,94,0.1); color: #22c55e; border-color: rgba(34,197,94,0.2); }
+.agent-chip.opinion { background: rgba(168,85,247,0.1); color: #a855f7; border-color: rgba(168,85,247,0.2); }
+.agent-chip.demo { background: rgba(251,191,36,0.1); color: #fbbf24; border-color: rgba(251,191,36,0.2); }
+.agent-chip.inactive { opacity: 0.3; }
+
+/* ── 启动按钮 ── */
+.start-btn { width: 100%; padding: 13px; background: linear-gradient(135deg, #f97316 0%, #ea6c0a 100%); border: none; border-radius: 8px; color: #fff; font-size: 14px; font-weight: 600; cursor: pointer; letter-spacing: 0.5px; transition: all 0.2s; box-shadow: 0 4px 20px rgba(249,115,22,0.3); display: flex; align-items: center; justify-content: center; gap: 8px; }
+.start-btn:hover { box-shadow: 0 6px 28px rgba(249,115,22,0.45); transform: translateY(-1px); }
+.start-btn:disabled { background: linear-gradient(135deg, #2a3a4a 0%, #1e2d3d 100%); color: #4a6080; cursor: not-allowed; box-shadow: none; transform: none; }
+
+/* ── 右栏 header ── */
+.meeting-header { padding: 12px 16px 10px; border-bottom: 1px solid rgba(255,255,255,0.05); flex-shrink: 0; }
+.meeting-title-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+.meeting-title { font-size: 13px; font-weight: 600; color: #e2e8f0; }
+.meeting-status { font-size: 11px; color: #22c55e; display: flex; align-items: center; gap: 5px; }
+.meeting-status::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: #22c55e; box-shadow: 0 0 6px #22c55e; }
+.meeting-status.idle { color: #4a6080; }
+.meeting-status.idle::before { background: #4a6080; box-shadow: none; }
+.meeting-agents { display: flex; gap: 5px; flex-wrap: wrap; }
+
+/* ── 倒计时条 ── */
+.countdown-bar {
+  padding: 8px 16px;
+  border-bottom: 1px solid rgba(255,255,255,0.04);
+  flex-shrink: 0;
+  display: none;
+}
+.countdown-bar.show { display: block; }
+.countdown-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 5px; }
+.countdown-label { font-size: 10px; font-weight: 600; letter-spacing: 1.5px; color: #6b8aaa; }
+.countdown-timer { font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; color: #22c55e; transition: color 0.5s; }
+.countdown-timer.warn { color: #f97316; }
+.countdown-timer.danger { color: #ef4444; }
+.countdown-track { height: 4px; background: rgba(255,255,255,0.06); border-radius: 2px; overflow: hidden; }
+.countdown-fill { height: 100%; border-radius: 2px; background: #22c55e; transition: width 1s linear, background 0.5s; }
+.countdown-fill.warn { background: #f97316; }
+.countdown-fill.danger { background: #ef4444; }
+
+/* ── 消息流 ── */
+.messages { flex: 1; overflow-y: auto; padding: 12px 16px; }
+.messages::-webkit-scrollbar { width: 3px; }
+.messages::-webkit-scrollbar-thumb { background: #2a3a4a; border-radius: 2px; }
+
+.msg { display: flex; gap: 10px; margin-bottom: 12px; animation: fadeUp 0.4s ease; }
+@keyframes fadeUp { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
+.msg-role { font-size: 10px; font-weight: 600; padding: 3px 8px; border-radius: 4px; white-space: nowrap; height: fit-content; margin-top: 2px; min-width: 60px; text-align: center; }
+.msg-role.owner { background: rgba(96,165,250,0.12); color: #60a5fa; }
+.msg-role.editor { background: rgba(255,255,255,0.07); color: #e2e8f0; }
+.msg-role.devil { background: rgba(249,115,22,0.1); color: #f97316; border: 1px solid rgba(249,115,22,0.3); }
+.msg-role.content { background: rgba(34,197,94,0.1); color: #22c55e; }
+.msg-role.opinion { background: rgba(168,85,247,0.1); color: #a855f7; }
+.msg-role.demo { background: rgba(251,191,36,0.1); color: #fbbf24; }
+.msg-body { flex: 1; }
+.msg-text { font-size: 12px; color: #cbd5e1; line-height: 1.65; background: linear-gradient(135deg, #1a2332 0%, #161e2d 100%); border: 1px solid rgba(255,255,255,0.05); border-radius: 0 8px 8px 8px; padding: 9px 11px; }
+.msg.devil .msg-text { border-color: rgba(249,115,22,0.2); background: linear-gradient(135deg, #1e1a14 0%, #1a1610 100%); }
+.msg-time { font-size: 10px; color: #2a3a4a; margin-top: 3px; padding-left: 2px; }
+
+.typing { display: flex; gap: 10px; margin-bottom: 12px; animation: fadeUp 0.3s ease; }
+.typing-dots { display: flex; align-items: center; gap: 4px; background: linear-gradient(135deg, #1a2332 0%, #161e2d 100%); border: 1px solid rgba(255,255,255,0.05); border-radius: 0 8px 8px 8px; padding: 10px 14px; }
+.typing-dots span { width: 5px; height: 5px; border-radius: 50%; background: #4a6080; animation: bounce 1.2s infinite; }
+.typing-dots span:nth-child(2) { animation-delay: 0.2s; }
+.typing-dots span:nth-child(3) { animation-delay: 0.4s; }
+@keyframes bounce { 0%,60%,100%{transform:translateY(0)} 30%{transform:translateY(-5px);background:#f97316} }
+
+/* ── 空状态 ── */
+.empty-state { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 40px; }
+.empty-icon { font-size: 36px; margin-bottom: 10px; opacity: 0.4; }
+.empty-title { font-size: 13px; color: #4a6080; margin-bottom: 5px; }
+.empty-desc { font-size: 11px; color: #2a3a4a; line-height: 1.6; }
+
+/* ── 底部控制 ── */
+.meeting-controls { padding: 10px 16px; border-top: 1px solid rgba(255,255,255,0.05); background: linear-gradient(180deg, rgba(13,17,23,0.5) 0%, rgba(10,15,22,0.8) 100%); flex-shrink: 0; }
+.control-hint { font-size: 11px; color: #4a6080; margin-bottom: 7px; padding: 5px 10px; background: rgba(255,255,255,0.02); border-radius: 4px; border-left: 2px solid #2a3a4a; }
+.control-hint.active-hint { color: #8b9ab0; border-left-color: #f97316; }
+.control-btns { display: flex; gap: 7px; }
+.ctrl-btn { flex: 1; padding: 8px 6px; border-radius: 6px; font-size: 12px; font-weight: 500; cursor: pointer; transition: all 0.2s; border: 1px solid transparent; text-align: center; }
+.ctrl-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+.ctrl-btn.secondary { background: rgba(255,255,255,0.04); color: #8b9ab0; border-color: rgba(255,255,255,0.08); }
+.ctrl-btn.secondary:hover:not(:disabled) { background: rgba(255,255,255,0.07); color: #e2e8f0; }
+.ctrl-btn.primary { background: linear-gradient(135deg, #f97316 0%, #ea6c0a 100%); color: #fff; box-shadow: 0 2px 12px rgba(249,115,22,0.25); }
+.ctrl-btn.primary:hover:not(:disabled) { box-shadow: 0 4px 18px rgba(249,115,22,0.4); transform: translateY(-1px); }
+.ctrl-btn.outline-orange { background: transparent; color: #f97316; border-color: rgba(249,115,22,0.35); }
+.ctrl-btn.outline-orange:hover:not(:disabled) { background: rgba(249,115,22,0.08); }
+
+/* ════════════════════════════════════
+   议题结论弹窗
+════════════════════════════════════ */
+.modal-overlay {
+  position: fixed; inset: 0;
+  background: rgba(5, 10, 18, 0.85);
+  backdrop-filter: blur(6px);
+  z-index: 1000;
+  display: flex; align-items: center; justify-content: center;
+  opacity: 0; pointer-events: none;
+  transition: opacity 0.35s ease;
+}
+.modal-overlay.show { opacity: 1; pointer-events: all; }
+
+.modal-card {
+  width: 620px; max-width: 92vw;
+  background: linear-gradient(145deg, #141e2e 0%, #111828 100%);
+  border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 32px 80px rgba(0,0,0,0.6), 0 0 0 1px rgba(249,115,22,0.1);
+  transform: scale(0.88) translateY(20px);
+  transition: transform 0.4s cubic-bezier(0.34,1.56,0.64,1), opacity 0.35s ease;
+  opacity: 0;
+}
+.modal-overlay.show .modal-card { transform: scale(1) translateY(0); opacity: 1; }
+
+/* 弹窗顶部 */
+.modal-header {
+  padding: 20px 24px 16px;
+  background: linear-gradient(135deg, rgba(249,115,22,0.08) 0%, transparent 100%);
+  border-bottom: 1px solid rgba(255,255,255,0.06);
+  display: flex; align-items: flex-start; justify-content: space-between;
+}
+.modal-header-left {}
+.modal-phase-badge {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 10px; font-weight: 700; letter-spacing: 2px;
+  color: #22c55e; background: rgba(34,197,94,0.12);
+  padding: 4px 10px; border-radius: 20px;
+  border: 1px solid rgba(34,197,94,0.25);
+  margin-bottom: 8px;
+}
+.modal-phase-badge::before { content: '✓'; font-size: 11px; }
+.modal-title { font-size: 18px; font-weight: 700; color: #fff; margin-bottom: 4px; }
+.modal-subtitle { font-size: 12px; color: #6b8aaa; }
+.modal-close { width: 28px; height: 28px; border-radius: 50%; background: rgba(255,255,255,0.06); border: none; color: #6b8aaa; font-size: 14px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.2s; flex-shrink: 0; }
+.modal-close:hover { background: rgba(255,255,255,0.12); color: #e2e8f0; }
+
+/* 结论列表 */
+.modal-body { padding: 20px 24px; }
+.conclusion-list { margin-bottom: 20px; }
+.conclusion-item {
+  display: flex; gap: 12px; align-items: flex-start;
+  padding: 12px 14px;
+  background: linear-gradient(135deg, #1a2332 0%, #161e2d 100%);
+  border: 1px solid rgba(255,255,255,0.06);
+  border-radius: 10px;
+  margin-bottom: 8px;
+  opacity: 0; transform: translateX(-12px);
+  transition: opacity 0.4s ease, transform 0.4s ease;
+}
+.conclusion-item.visible { opacity: 1; transform: translateX(0); }
+.conclusion-item.added { border-color: rgba(249,115,22,0.3); background: linear-gradient(135deg, #1e1a14 0%, #1a1610 100%); }
+.conclusion-icon { font-size: 18px; flex-shrink: 0; margin-top: 1px; }
+.conclusion-content {}
+.conclusion-label { font-size: 10px; font-weight: 600; letter-spacing: 1px; margin-bottom: 3px; }
+.conclusion-text { font-size: 13px; color: #cbd5e1; line-height: 1.55; }
+.conclusion-text strong { color: #fff; }
+
+/* 补充意见区 */
+.supplement-area { margin-bottom: 16px; }
+.supplement-toggle {
+  display: flex; align-items: center; gap: 8px;
+  font-size: 12px; color: #6b8aaa; cursor: pointer;
+  padding: 8px 12px;
+  background: rgba(255,255,255,0.03);
+  border: 1px dashed rgba(255,255,255,0.1);
+  border-radius: 8px;
+  transition: all 0.2s;
+}
+.supplement-toggle:hover { border-color: rgba(249,115,22,0.3); color: #f97316; background: rgba(249,115,22,0.04); }
+.supplement-toggle .toggle-icon { font-size: 14px; transition: transform 0.2s; }
+.supplement-toggle.open .toggle-icon { transform: rotate(45deg); }
+
+.supplement-input-area {
+  margin-top: 8px;
+  display: none;
+  animation: fadeUp 0.25s ease;
+}
+.supplement-input-area.show { display: block; }
+.supplement-input-row { display: flex; gap: 8px; }
+.supplement-input {
+  flex: 1; padding: 9px 12px;
+  background: rgba(255,255,255,0.04);
+  border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 8px;
+  color: #e2e8f0; font-size: 12px;
+  outline: none; transition: border-color 0.2s;
+  font-family: inherit;
+}
+.supplement-input:focus { border-color: rgba(249,115,22,0.4); }
+.supplement-input::placeholder { color: #4a6080; }
+.supplement-send {
+  padding: 9px 16px;
+  background: linear-gradient(135deg, #f97316 0%, #ea6c0a 100%);
+  border: none; border-radius: 8px;
+  color: #fff; font-size: 12px; font-weight: 600;
+  cursor: pointer; transition: all 0.2s; white-space: nowrap;
+}
+.supplement-send:hover { box-shadow: 0 3px 12px rgba(249,115,22,0.4); }
+.supplement-response {
+  margin-top: 8px; padding: 10px 12px;
+  background: linear-gradient(135deg, #1e1a14 0%, #1a1610 100%);
+  border: 1px solid rgba(249,115,22,0.2);
+  border-radius: 8px;
+  font-size: 12px; color: #cbd5e1; line-height: 1.6;
+  display: none; animation: fadeUp 0.3s ease;
+}
+.supplement-response.show { display: block; }
+.supplement-response-label { font-size: 10px; font-weight: 600; color: #f97316; letter-spacing: 1px; margin-bottom: 5px; }
+
+/* 弹窗底部按钮 */
+.modal-footer {
+  padding: 16px 24px 20px;
+  border-top: 1px solid rgba(255,255,255,0.05);
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 12px;
+}
+.modal-footer-hint { font-size: 11px; color: #4a6080; }
+.modal-footer-hint strong { color: #8b9ab0; }
+.modal-footer-btns { display: flex; gap: 8px; }
+.modal-btn {
+  padding: 10px 20px; border-radius: 8px;
+  font-size: 13px; font-weight: 600;
+  cursor: pointer; transition: all 0.2s;
+  border: 1px solid transparent;
+}
+.modal-btn.secondary { background: rgba(255,255,255,0.05); color: #8b9ab0; border-color: rgba(255,255,255,0.1); }
+.modal-btn.secondary:hover { border-color: rgba(255,255,255,0.2); color: #e2e8f0; }
+.modal-btn.next {
+  background: linear-gradient(135deg, #f97316 0%, #ea6c0a 100%);
+  color: #fff;
+  box-shadow: 0 3px 14px rgba(249,115,22,0.3);
+  display: flex; align-items: center; gap: 6px;
+}
+.modal-btn.next:hover { box-shadow: 0 5px 20px rgba(249,115,22,0.45); transform: translateY(-1px); }
+.modal-btn.next .arrow { font-size: 14px; transition: transform 0.2s; }
+.modal-btn.next:hover .arrow { transform: translateX(3px); }
+
+/* ════════════════════════════════════
+   议题二：30分钟方案包
+════════════════════════════════════ */
+.phase2-modal-overlay {
+  position: fixed; inset: 0;
+  background: rgba(5, 10, 18, 0.88);
+  backdrop-filter: blur(8px);
+  z-index: 1100;
+  display: flex; align-items: center; justify-content: center;
+  opacity: 0; pointer-events: none;
+  transition: opacity 0.35s ease;
+}
+.phase2-modal-overlay.show { opacity: 1; pointer-events: all; }
+
+.phase2-card {
+  width: 780px; max-width: 94vw; max-height: 88vh;
+  background: linear-gradient(145deg, #141e2e 0%, #111828 100%);
+  border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 40px 100px rgba(0,0,0,0.7);
+  transition: transform 0.45s cubic-bezier(0.34,1.56,0.64,1), opacity 0.35s ease;
+  opacity: 0;
+  transform: scale(0.9) translateY(24px);
+  display: flex; flex-direction: column;
+}
+.phase2-modal-overlay.show .phase2-card { transform: scale(1) translateY(0); opacity: 1; }
+
+.phase2-header {
+  padding: 18px 24px 14px;
+  background: linear-gradient(135deg, rgba(251,191,36,0.07) 0%, transparent 100%);
+  border-bottom: 1px solid rgba(255,255,255,0.06);
+  flex-shrink: 0;
+}
+.phase2-badge { display: inline-flex; align-items: center; gap: 6px; font-size: 10px; font-weight: 700; letter-spacing: 2px; color: #fbbf24; background: rgba(251,191,36,0.1); padding: 3px 10px; border-radius: 20px; border: 1px solid rgba(251,191,36,0.25); margin-bottom: 7px; }
+.phase2-title { font-size: 17px; font-weight: 700; color: #fff; margin-bottom: 3px; }
+.phase2-subtitle { font-size: 12px; color: #6b8aaa; }
+
+/* 议题二倒计时 */
+.phase2-countdown { padding: 10px 24px; border-bottom: 1px solid rgba(255,255,255,0.04); flex-shrink: 0; }
+.phase2-countdown-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 5px; }
+.phase2-countdown-label { font-size: 10px; font-weight: 600; letter-spacing: 1.5px; color: #6b8aaa; }
+.phase2-countdown-timer { font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; color: #fbbf24; }
+.phase2-countdown-track { height: 3px; background: rgba(255,255,255,0.06); border-radius: 2px; overflow: hidden; }
+.phase2-countdown-fill { height: 100%; border-radius: 2px; background: #fbbf24; transition: width 1s linear; }
+
+/* 议题二消息流 */
+.phase2-messages { flex: 1; overflow-y: auto; padding: 14px 24px; }
+.phase2-messages::-webkit-scrollbar { width: 3px; }
+.phase2-messages::-webkit-scrollbar-thumb { background: #2a3a4a; border-radius: 2px; }
+
+/* 议题二方案包 */
+.phase2-package { display: none; padding: 16px 24px; overflow-y: auto; flex: 1; }
+.phase2-package.show { display: block; }
+.phase2-package::-webkit-scrollbar { width: 3px; }
+.phase2-package::-webkit-scrollbar-thumb { background: #2a3a4a; border-radius: 2px; }
+
+.pkg-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+.pkg-card { background: linear-gradient(135deg, #1a2332 0%, #161e2d 100%); border: 1px solid rgba(255,255,255,0.06); border-radius: 10px; padding: 14px; opacity: 0; transform: translateY(10px); transition: opacity 0.4s ease, transform 0.4s ease; }
+.pkg-card.visible { opacity: 1; transform: translateY(0); }
+.pkg-card-icon { font-size: 20px; margin-bottom: 8px; }
+.pkg-card-label { font-size: 10px; font-weight: 600; letter-spacing: 1px; margin-bottom: 5px; }
+.pkg-card-title { font-size: 13px; font-weight: 700; color: #e2e8f0; margin-bottom: 6px; line-height: 1.4; }
+.pkg-card-body { font-size: 11px; color: #6b8aaa; line-height: 1.65; }
+.pkg-card-body strong { color: #8b9ab0; }
+
+.phase2-footer { padding: 14px 24px 18px; border-top: 1px solid rgba(255,255,255,0.05); display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; }
+.phase2-footer-hint { font-size: 11px; color: #4a6080; }
+.phase2-footer-btns { display: flex; gap: 8px; }
+.phase2-btn { padding: 9px 18px; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; transition: all 0.2s; border: 1px solid transparent; }
+.phase2-btn.secondary { background: rgba(255,255,255,0.05); color: #8b9ab0; border-color: rgba(255,255,255,0.1); }
+.phase2-btn.secondary:hover { border-color: rgba(255,255,255,0.2); color: #e2e8f0; }
+.phase2-btn.launch { background: linear-gradient(135deg, #f97316 0%, #ea6c0a 100%); color: #fff; box-shadow: 0 3px 14px rgba(249,115,22,0.3); }
+.phase2-btn.launch:hover { box-shadow: 0 5px 20px rgba(249,115,22,0.45); transform: translateY(-1px); }
+
+/* ════════════════════════════════════
+   交付物详情抽屉
+════════════════════════════════════ */
+.drawer-overlay {
+  position: fixed; inset: 0;
+  background: rgba(5,10,18,0.6);
+  backdrop-filter: blur(4px);
+  z-index: 1300;
+  opacity: 0; pointer-events: none;
+  transition: opacity 0.3s ease;
+}
+.drawer-overlay.show { opacity: 1; pointer-events: all; }
+
+.drawer {
+  position: fixed; top: 0; right: 0; bottom: 0;
+  width: 560px; max-width: 92vw;
+  background: linear-gradient(180deg, #141e2e 0%, #111828 100%);
+  border-left: 1px solid rgba(255,255,255,0.08);
+  box-shadow: -24px 0 60px rgba(0,0,0,0.5);
+  display: flex; flex-direction: column;
+  transform: translateX(100%);
+  transition: transform 0.38s cubic-bezier(0.32,0.72,0,1);
+  z-index: 1301;
+}
+.drawer-overlay.show .drawer { transform: translateX(0); }
+
+.drawer-header {
+  padding: 20px 24px 16px;
+  border-bottom: 1px solid rgba(255,255,255,0.06);
+  display: flex; align-items: flex-start; justify-content: space-between;
+  flex-shrink: 0;
+}
+.drawer-header-left {}
+.drawer-type-badge {
+  display: inline-flex; align-items: center; gap: 5px;
+  font-size: 10px; font-weight: 700; letter-spacing: 1.5px;
+  padding: 3px 10px; border-radius: 20px; margin-bottom: 7px;
+  border: 1px solid transparent;
+}
+.drawer-title { font-size: 17px; font-weight: 700; color: #fff; margin-bottom: 3px; line-height: 1.3; }
+.drawer-meta { font-size: 11px; color: #4a6080; }
+.drawer-close {
+  width: 30px; height: 30px; border-radius: 50%;
+  background: rgba(255,255,255,0.06); border: none;
+  color: #6b8aaa; font-size: 14px; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  transition: all 0.2s; flex-shrink: 0; margin-top: 2px;
+}
+.drawer-close:hover { background: rgba(255,255,255,0.12); color: #e2e8f0; }
+
+.drawer-body {
+  flex: 1; overflow-y: auto; padding: 20px 24px;
+}
+.drawer-body::-webkit-scrollbar { width: 3px; }
+.drawer-body::-webkit-scrollbar-thumb { background: #2a3a4a; border-radius: 2px; }
+
+/* 抽屉内通用排版 */
+.d-section { margin-bottom: 22px; }
+.d-section-label {
+  font-size: 10px; font-weight: 700; letter-spacing: 2px;
+  color: #4a6080; text-transform: uppercase;
+  margin-bottom: 8px; padding-bottom: 6px;
+  border-bottom: 1px solid rgba(255,255,255,0.05);
+}
+.d-block {
+  background: linear-gradient(135deg, #1a2332 0%, #161e2d 100%);
+  border: 1px solid rgba(255,255,255,0.06);
+  border-radius: 8px; padding: 14px; margin-bottom: 10px;
+}
+.d-block-title { font-size: 13px; font-weight: 600; color: #e2e8f0; margin-bottom: 8px; }
+.d-block-body { font-size: 12px; color: #8b9ab0; line-height: 1.75; }
+.d-block-body strong { color: #cbd5e1; }
+.d-block-body em { color: #f97316; font-style: normal; }
+.d-block.highlight { border-color: rgba(249,115,22,0.2); background: linear-gradient(135deg, #1e1a14 0%, #1a1610 100%); }
+.d-block.green { border-color: rgba(34,197,94,0.15); background: linear-gradient(135deg, #141e14 0%, #111810 100%); }
+
+.d-kv { display: flex; gap: 10px; padding: 6px 0; border-bottom: 1px solid rgba(255,255,255,0.04); }
+.d-kv:last-child { border-bottom: none; }
+.d-k { font-size: 11px; color: #4a6080; min-width: 72px; padding-top: 1px; flex-shrink: 0; }
+.d-v { font-size: 12px; color: #cbd5e1; line-height: 1.6; flex: 1; }
+.d-v strong { color: #fff; }
+.d-v.warn { color: #f97316; }
+.d-v.ok { color: #22c55e; }
+
+.d-tag-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+
+/* 脚本镜头卡 */
+.shot-card {
+  border: 1px solid rgba(255,255,255,0.06);
+  border-radius: 8px; overflow: hidden; margin-bottom: 10px;
+}
+.shot-header {
+  display: flex; align-items: center; gap: 10px;
+  padding: 9px 14px;
+  background: rgba(255,255,255,0.03);
+  border-bottom: 1px solid rgba(255,255,255,0.05);
+}
+.shot-num {
+  font-size: 10px; font-weight: 700; letter-spacing: 1px;
+  color: #fbbf24; background: rgba(251,191,36,0.1);
+  padding: 2px 8px; border-radius: 4px;
+}
+.shot-time { font-size: 11px; color: #4a6080; }
+.shot-type { font-size: 11px; color: #6b8aaa; margin-left: auto; }
+.shot-body { padding: 10px 14px; }
+.shot-scene { font-size: 12px; color: #cbd5e1; line-height: 1.6; margin-bottom: 6px; }
+.shot-copy { font-size: 12px; color: #f97316; font-style: italic; }
+.shot-note { font-size: 11px; color: #4a6080; margin-top: 4px; }
+
+/* 文案笔记卡 */
+.note-card {
+  border: 1px solid rgba(255,255,255,0.06);
+  border-radius: 8px; overflow: hidden; margin-bottom: 12px;
+}
+.note-header {
+  padding: 10px 14px 8px;
+  background: rgba(34,197,94,0.05);
+  border-bottom: 1px solid rgba(255,255,255,0.05);
+}
+.note-num { font-size: 10px; font-weight: 700; color: #22c55e; letter-spacing: 1px; margin-bottom: 4px; }
+.note-title { font-size: 13px; font-weight: 700; color: #e2e8f0; line-height: 1.4; }
+.note-body { padding: 12px 14px; font-size: 12px; color: #8b9ab0; line-height: 1.8; }
+.note-body strong { color: #cbd5e1; }
+.note-tags { padding: 0 14px 12px; display: flex; flex-wrap: wrap; gap: 5px; }
+.note-tag { font-size: 10px; color: #22c55e; background: rgba(34,197,94,0.08); padding: 2px 8px; border-radius: 10px; }
+
+.drawer-footer {
+  padding: 14px 24px 18px;
+  border-top: 1px solid rgba(255,255,255,0.05);
+  display: flex; gap: 8px; justify-content: flex-end;
+  flex-shrink: 0;
+}
+.drawer-btn {
+  padding: 9px 20px; border-radius: 8px;
+  font-size: 13px; font-weight: 600;
+  cursor: pointer; transition: all 0.2s; border: 1px solid transparent;
+}
+.drawer-btn.secondary { background: rgba(255,255,255,0.05); color: #8b9ab0; border-color: rgba(255,255,255,0.1); }
+.drawer-btn.secondary:hover { border-color: rgba(255,255,255,0.2); color: #e2e8f0; }
+.drawer-btn.primary { background: linear-gradient(135deg, #f97316 0%, #ea6c0a 100%); color: #fff; box-shadow: 0 3px 12px rgba(249,115,22,0.3); }
+.drawer-btn.primary:hover { box-shadow: 0 5px 18px rgba(249,115,22,0.45); transform: translateY(-1px); }
+
+/* 方案卡片底部按钮 */
+.pkg-card-footer {
+  margin-top: 12px; padding-top: 10px;
+  border-top: 1px solid rgba(255,255,255,0.06);
+  display: flex; align-items: center; justify-content: space-between;
+}
+.pkg-view-btn {
+  font-size: 11px; font-weight: 600;
+  color: #6b8aaa; background: rgba(255,255,255,0.04);
+  border: 1px solid rgba(255,255,255,0.08);
+  padding: 5px 12px; border-radius: 6px;
+  cursor: pointer; transition: all 0.2s;
+  display: flex; align-items: center; gap: 5px;
+}
+.pkg-view-btn:hover { border-color: rgba(249,115,22,0.35); color: #f97316; background: rgba(249,115,22,0.06); }
+.pkg-view-btn .view-arrow { font-size: 10px; transition: transform 0.2s; }
+.pkg-view-btn:hover .view-arrow { transform: translateX(3px); }
+
+/* ── 抽屉内容区 dw-* ── */
+.drawer-header-left { display: flex; flex-direction: column; gap: 4px; }
+.drawer-type-badge { font-size: 11px; font-weight: 600; color: #f97316; background: rgba(249,115,22,0.12); border: 1px solid rgba(249,115,22,0.25); border-radius: 20px; padding: 2px 10px; display: inline-block; width: fit-content; }
+.drawer-title { font-size: 17px; font-weight: 700; color: #f1f5f9; }
+.drawer-meta { font-size: 11px; color: #64748b; }
+.dw-section { margin-bottom: 24px; }
+.dw-section-title { font-size: 12px; font-weight: 700; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid rgba(255,255,255,0.06); }
+.dw-card { background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); border-radius: 10px; padding: 16px; }
+.dw-card.highlight { border-color: rgba(249,115,22,0.25); background: rgba(249,115,22,0.05); }
+.dw-concept-name { font-size: 16px; font-weight: 700; color: #f97316; margin-bottom: 8px; }
+.dw-concept-desc { font-size: 13px; color: #94a3b8; line-height: 1.7; }
+.dw-grid-3 { display: grid; grid-template-columns: repeat(3,1fr); gap: 12px; }
+.dw-visual-card { background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+.dw-visual-thumb { height: 80px; border-radius: 8px; display: flex; align-items: center; justify-content: center; }
+.dw-visual-icon { font-size: 28px; }
+.dw-visual-label { font-size: 12px; font-weight: 600; color: #e2e8f0; }
+.dw-visual-note { font-size: 11px; color: #64748b; line-height: 1.5; }
+.dw-tag { font-size: 10px; font-weight: 600; padding: 2px 8px; border-radius: 20px; background: rgba(255,255,255,0.06); color: #64748b; width: fit-content; }
+.dw-tag.recommend { background: rgba(34,197,94,0.12); color: #22c55e; border: 1px solid rgba(34,197,94,0.25); }
+.dw-color-row { display: flex; gap: 10px; }
+.dw-color-chip { flex: 1; border-radius: 8px; padding: 10px 8px; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.dw-color-chip span { font-size: 11px; font-weight: 600; color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,0.5); }
+.dw-color-chip small { font-size: 10px; color: rgba(255,255,255,0.7); text-shadow: 0 1px 3px rgba(0,0,0,0.5); }
+.dw-list { display: flex; flex-direction: column; gap: 10px; }
+.dw-list-item { font-size: 13px; color: #94a3b8; line-height: 1.6; display: flex; gap: 8px; align-items: flex-start; }
+.dw-dot { width: 6px; height: 6px; border-radius: 50%; background: #f97316; margin-top: 6px; flex-shrink: 0; }
+.dw-dot.green { background: #22c55e; }
+.dw-dot.red { background: #ef4444; }
+.dw-dot.blue { background: #3b82f6; }
+.dw-slogan-box { background: rgba(249,115,22,0.08); border: 1px solid rgba(249,115,22,0.2); border-radius: 10px; padding: 20px; text-align: center; }
+.dw-slogan-main { font-size: 22px; font-weight: 800; color: #f97316; margin-bottom: 6px; }
+.dw-slogan-sub { font-size: 12px; color: #64748b; }
+.dw-info-table { display: flex; flex-direction: column; gap: 0; border: 1px solid rgba(255,255,255,0.08); border-radius: 10px; overflow: hidden; }
+.dw-info-row { display: flex; border-bottom: 1px solid rgba(255,255,255,0.06); }
+.dw-info-row:last-child { border-bottom: none; }
+.dw-info-key { width: 90px; flex-shrink: 0; padding: 10px 14px; font-size: 12px; font-weight: 600; color: #64748b; background: rgba(255,255,255,0.03); }
+.dw-info-val { padding: 10px 14px; font-size: 12px; color: #e2e8f0; flex: 1; }
+.dw-goal-list { display: flex; flex-direction: column; gap: 10px; }
+.dw-goal-item { display: flex; gap: 14px; align-items: flex-start; background: rgba(255,255,255,0.03); border-radius: 8px; padding: 12px 14px; }
+.dw-goal-num { font-size: 20px; font-weight: 800; color: rgba(249,115,22,0.3); flex-shrink: 0; line-height: 1; }
+.dw-goal-text { font-size: 13px; color: #94a3b8; line-height: 1.6; }
+.dw-persona-row { display: flex; gap: 0; margin-bottom: 12px; }
+.dw-persona-item { flex: 1; text-align: center; padding: 8px 4px; border-right: 1px solid rgba(255,255,255,0.06); }
+.dw-persona-item:last-child { border-right: none; }
+.dw-persona-label { font-size: 10px; color: #64748b; margin-bottom: 4px; }
+.dw-persona-val { font-size: 12px; font-weight: 600; color: #e2e8f0; }
+.dw-persona-desc { font-size: 12px; color: #64748b; line-height: 1.6; padding-top: 10px; border-top: 1px solid rgba(255,255,255,0.06); }
+.dw-note-card { background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); border-radius: 10px; padding: 16px; margin-bottom: 4px; }
+.dw-note-title { font-size: 14px; font-weight: 700; color: #f1f5f9; margin-bottom: 12px; }
+.dw-note-body { font-size: 13px; color: #94a3b8; line-height: 1.8; margin-bottom: 12px; }
+.dw-note-body p { margin: 0 0 6px; }
+.dw-note-tags { font-size: 11px; color: #3b82f6; margin-bottom: 8px; }
+.dw-note-meta { font-size: 11px; color: #475569; padding-top: 8px; border-top: 1px solid rgba(255,255,255,0.06); }
+.dw-script-meta-row { display: flex; gap: 0; }
+.dw-script-meta-item { flex: 1; text-align: center; padding: 8px 4px; border-right: 1px solid rgba(249,115,22,0.15); }
+.dw-script-meta-item:last-child { border-right: none; }
+.dw-script-meta-item span { display: block; font-size: 10px; color: #64748b; margin-bottom: 4px; }
+.dw-script-meta-item strong { font-size: 13px; color: #f97316; }
+.dw-shot-list { display: flex; flex-direction: column; gap: 12px; }
+.dw-shot { display: flex; gap: 14px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.07); border-radius: 10px; padding: 14px; }
+.dw-shot-num { font-size: 10px; font-weight: 800; color: #f97316; background: rgba(249,115,22,0.1); border-radius: 6px; padding: 4px 8px; height: fit-content; flex-shrink: 0; white-space: nowrap; }
+.dw-shot-content { flex: 1; display: flex; flex-direction: column; gap: 5px; }
+.dw-shot-time { font-size: 11px; color: #64748b; font-weight: 600; }
+.dw-shot-desc { font-size: 12px; color: #94a3b8; line-height: 1.5; }
+
+.pkg-status-dot {
+  font-size: 10px; color: #22c55e;
+  display: flex; align-items: center; gap: 4px;
+}
+.pkg-status-dot::before { content: ''; width: 5px; height: 5px; border-radius: 50%; background: #22c55e; box-shadow: 0 0 5px #22c55e; }
+
+/* ── 成功状态 ── */
+.success-overlay {
+  position: fixed; inset: 0;
+  background: rgba(5,10,18,0.92);
+  backdrop-filter: blur(10px);
+  z-index: 1200;
+  display: flex; align-items: center; justify-content: center;
+  opacity: 0; pointer-events: none;
+  transition: opacity 0.4s ease;
+}
+.success-overlay.show { opacity: 1; pointer-events: all; }
+.success-card {
+  text-align: center; padding: 48px 40px;
+  background: linear-gradient(145deg, #141e2e 0%, #111828 100%);
+  border: 1px solid rgba(34,197,94,0.2);
+  border-radius: 20px;
+  box-shadow: 0 40px 100px rgba(0,0,0,0.7), 0 0 60px rgba(34,197,94,0.08);
+  transform: scale(0.85);
+  transition: transform 0.5s cubic-bezier(0.34,1.56,0.64,1);
+  opacity: 0;
+  max-width: 420px;
+}
+.success-overlay.show .success-card { transform: scale(1); opacity: 1; }
+.success-icon { font-size: 52px; margin-bottom: 16px; animation: popIn 0.6s 0.3s both; }
+@keyframes popIn { 0%{transform:scale(0)} 70%{transform:scale(1.15)} 100%{transform:scale(1)} }
+.success-title { font-size: 22px; font-weight: 700; color: #22c55e; margin-bottom: 8px; }
+.success-body { font-size: 13px; color: #6b8aaa; line-height: 1.8; margin-bottom: 24px; }
+.success-body strong { color: #f97316; }
+.success-close { padding: 10px 28px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); border-radius: 8px; color: #8b9ab0; font-size: 13px; cursor: pointer; transition: all 0.2s; }
+.success-close:hover { border-color: rgba(255,255,255,0.25); color: #e2e8f0; }
+</style>
+</head>
+<body>
+
+<!-- ── 顶部 ── -->
+<div class="header">
+  <div style="display:flex;align-items:flex-start;justify-content:space-between">
+    <div>
+      <div class="header-label">Youjian Editorial Agent Team</div>
+      <div class="header-title">有间编辑部｜门户 / 工作台 <span>Demo</span></div>
+    </div>
+    <button class="sess-toggle has-live" id="sessToggle" onclick="toggleSessPanel()" title="切换讨论 Session">
+      <svg viewBox="0 0 16 16" fill="none" stroke-width="1.5" stroke-linecap="round">
+        <line x1="2" y1="4" x2="14" y2="4"/>
+        <line x1="2" y1="8" x2="14" y2="8"/>
+        <line x1="2" y1="12" x2="10" y2="12"/>
+      </svg>
+    </button>
+  </div>
+  <div class="header-sub">正在运行：选题会自动扫描热点，舆论专家持续监测，Agent Team 实时协作</div>
+  <div class="header-status">
+    <div class="status-dot">八卦雷达 · 已完成今日扫描</div>
+    <div class="status-dot warning">舆论专家 · 正在分析世界杯风险</div>
+    <div class="status-dot idle">撰稿专家 · 待命中</div>
+    <div class="status-dot idle">Demo Agent · 待命中</div>
+  </div>
+</div>
+
+<!-- ── Session 侧边栏 ── -->
+<div class="sess-overlay" id="sessOverlay" onclick="closeSessPanel(event)">
+  <div class="sess-panel" id="sessPanel">
+    <div class="sess-panel-header">
+      <div class="sess-panel-title">讨论 Sessions</div>
+      <div class="sess-panel-close" onclick="toggleSessPanel()">✕</div>
+    </div>
+    <div class="sess-list" id="sessList"></div>
+    <div class="sess-panel-footer">
+      <button class="sess-new-btn" onclick="addSession()">＋ 新建讨论</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── 需求条 ── -->
+<div class="brief-bar">
+  <div class="brief-tag">本次需求</div>
+  <div class="brief-text">你对<strong>饿了么世界杯联名活动</strong>感兴趣，希望结合<strong>美团外卖</strong>做类似的内容营销。目标是拉新 + 提升夜间订单，DDL 待定，优先看方向可行性。</div>
+  <div class="brief-edit" onclick="editBrief()">编辑</div>
+</div>
+
+<!-- ── 三栏 ── -->
+<div class="main">
+
+  <!-- 左栏 -->
+  <div class="col-left">
+    <div class="section-label">今日研究快照</div>
+    <div class="snapshot">
+      <div class="snapshot-item"><div class="snapshot-num orange">12</div><div class="snapshot-label">热点追踪</div></div>
+      <div class="snapshot-item"><div class="snapshot-num">7</div><div class="snapshot-label">案例研究</div></div>
+      <div class="snapshot-item"><div class="snapshot-num green">3</div><div class="snapshot-label">风险预警</div></div>
+    </div>
+
+    <div class="section-title">平台热点 <span class="badge">2026-06-03</span></div>
+    <div class="hot-item active"><div class="hot-rank">1</div><div><div class="hot-title">2026 世界杯倒计时·看球经济爆发</div><div class="hot-meta"><span class="hot-stars">★★★★★</span><span class="hot-source">知乎/腾讯</span><span class="tag tag-orange">正在讨论</span></div></div></div>
+    <div class="hot-item"><div class="hot-rank">2</div><div><div class="hot-title">山姆 vs 盒马 X 付费会员制讨论</div><div class="hot-meta"><span class="hot-stars">★★★★★</span><span class="hot-source">知乎</span></div></div></div>
+    <div class="hot-item"><div class="hot-rank">3</div><div><div class="hot-title">强对流天气预警·京津冀雷暴大风</div><div class="hot-meta"><span class="hot-stars">★★★★★</span><span class="hot-source">抖音</span></div></div></div>
+    <div class="hot-item"><div class="hot-rank dim">4</div><div><div class="hot-title">央视大剧《主角》大结局</div><div class="hot-meta"><span class="hot-stars">★★★★</span><span class="hot-source">微博/百度</span></div></div></div>
+    <div class="hot-item"><div class="hot-rank dim">5</div><div><div class="hot-title">六一儿童节·亲子场景霸榜抖音</div><div class="hot-meta"><span class="hot-stars">★★★★</span><span class="hot-source">抖音</span></div></div></div>
+
+    <div class="divider"></div>
+    <div class="section-title">营销案例参考</div>
+    <div class="case-row">
+      <div class="case-card"><div class="case-brand">行业内</div><div class="case-title">饿了么世界杯夜宵节</div><div class="case-result">GMV +23%</div><div class="case-result-label">首日环比</div><div style="margin-top:5px"><span class="tag tag-blue">夜间场景</span></div></div>
+      <div class="case-card"><div class="case-brand">行业外</div><div class="case-title">瑞幸"进球免费喝"</div><div class="case-result">+40万</div><div class="case-result-label">单日新增用户</div><div style="margin-top:5px"><span class="tag tag-green">赛事绑定</span></div></div>
+    </div>
+    <div class="case-row">
+      <div class="case-card"><div class="case-brand">行业内</div><div class="case-title">美团闪购世界杯备货专区</div><div class="case-result">CTR +18%</div><div class="case-result-label">专题页点击率</div><div style="margin-top:5px"><span class="tag tag-blue">品类扩展</span></div></div>
+      <div class="case-card"><div class="case-brand">行业外</div><div class="case-title">百威"球迷身份证"H5</div><div class="case-result">280万</div><div class="case-result-label">H5 参与人次</div><div style="margin-top:5px"><span class="tag tag-green">身份认同</span></div></div>
+    </div>
+
+    <div class="divider"></div>
+    <div class="section-title">舆论风险预警 <span class="badge" style="color:#ef4444;background:rgba(239,68,68,0.1)">3条</span></div>
+    <div class="card"><div class="card-label" style="color:#ef4444">⚠ 高风险</div><div class="card-title">赛事结果绑定权益风险</div><div class="card-desc">若中国队未出线，"进球送券"类活动可能引发用户失望情绪，需设置兜底机制。</div></div>
+    <div class="card"><div class="card-label" style="color:#f97316">⚡ 中风险</div><div class="card-title">夜宵节跟风感过强</div><div class="card-desc">饿了么已率先占位，直接复制会被用户认为是跟风，需要差异化角度。</div></div>
+  </div>
+
+  <!-- 中栏 -->
+  <div class="col-mid">
+    <div class="section-label">用户意图解析</div>
+    <div class="section-title">本次讨论目标</div>
+
+    <div class="intent-card">
+      <div class="intent-title">📋 需求摘要</div>
+      <div class="intent-body">负责人在大象群里看到<strong>饿了么世界杯夜宵节</strong>首日 GMV 涨幅 23% 的数据，希望美团外卖做一个<strong>差异化的世界杯内容营销方案</strong>，不只是跟夜宵场景，而是找到更有记忆点的切入角度。</div>
+      <div class="intent-tags">
+        <span class="tag tag-orange">世界杯热点</span>
+        <span class="tag tag-blue">差异化竞争</span>
+        <span class="tag tag-green">夜间场景</span>
+        <span class="tag tag-gray">拉新目标</span>
+      </div>
+    </div>
+
+    <div class="goal-card">
+      <div class="goal-row"><div class="goal-key">业务目标</div><div class="goal-val">世界杯期间拉新 + 提升夜间订单量</div></div>
+      <div class="goal-row"><div class="goal-key">核心问题</div><div class="goal-val">如何做出和饿了么不一样的角度，避免跟风感</div></div>
+      <div class="goal-row"><div class="goal-key">参考案例</div><div class="goal-val">饿了么夜宵节、瑞幸进球免费喝</div></div>
+      <div class="goal-row"><div class="goal-key">平台重点</div><div class="goal-val">小红书种草 + 抖音短视频 + 外卖 App 内活动</div></div>
+      <div class="goal-row"><div class="goal-key">DDL</div><div class="goal-val" style="color:#f97316">待定 · 建议7天内启动</div></div>
+    </div>
+
+    <div class="divider"></div>
+    <div class="section-label">参与讨论的 Agent</div>
+    <div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:12px">
+      <span class="agent-chip owner">🧭 主编</span>
+      <span class="agent-chip content">✍️ 内容选题</span>
+      <span class="agent-chip opinion">🌊 舆论风险</span>
+      <span class="agent-chip devil">😈 黑脸</span>
+      <span class="agent-chip demo">🚀 Demo执行</span>
+    </div>
+
+    <!-- 预期交付（带阶段高亮） -->
+    <div class="section-label">预期交付</div>
+    <div class="delivery-card" id="deliveryCard">
+      <div class="delivery-row active-phase" id="phase1Row">
+        <div class="delivery-time" style="color:#f97316">1 分钟</div>
+        <div class="delivery-desc">能不能跟、为什么、风险是什么</div>
+        <div class="delivery-check" id="phase1Check"></div>
+      </div>
+      <div class="delivery-row" id="phase2Row">
+        <div class="delivery-time" style="color:#fbbf24">30 分钟</div>
+        <div class="delivery-desc">主画面、达人 Brief、文案、脚本方向</div>
+        <div style="display:flex;align-items:center;gap:8px;margin-left:auto">
+          <button onclick="previewPackage()" style="font-size:10px;color:#f97316;background:rgba(249,115,22,0.1);border:1px solid rgba(249,115,22,0.3);border-radius:20px;padding:3px 10px;cursor:pointer;white-space:nowrap;transition:all 0.2s" onmouseover="this.style.background='rgba(249,115,22,0.2)'" onmouseout="this.style.background='rgba(249,115,22,0.1)'">查看方案包 →</button>
+          <div class="delivery-check" id="phase2Check"></div>
+        </div>
+      </div>
+      <div class="delivery-row" id="phase3Row">
+        <div class="delivery-time" style="color:#22c55e">1 天</div>
+        <div class="delivery-desc">完整执行包、排期、审批材料</div>
+        <div class="delivery-check" id="phase3Check"></div>
+      </div>
+    </div>
+
+    <button class="start-btn" id="startBtn" onclick="startMeeting()">
+      <span>▶</span> 启动编辑部讨论
+    </button>
+  </div>
+
+  <!-- 右栏 -->
+  <div class="col-right">
+    <div class="meeting-header">
+      <div class="meeting-title-row">
+        <div class="meeting-title" id="meetingTitle">主编对话 · 会议室</div>
+        <div class="meeting-status idle" id="meetingStatus">等待启动</div>
+      </div>
+      <div class="meeting-agents" id="agentChips">
+        <span class="agent-chip owner inactive">🧭 主编</span>
+        <span class="agent-chip content inactive">✍️ 内容选题</span>
+        <span class="agent-chip opinion inactive">🌊 舆论风险</span>
+        <span class="agent-chip devil inactive">😈 黑脸</span>
+        <span class="agent-chip demo inactive">🚀 Demo执行</span>
+      </div>
+    </div>
+
+    <!-- 倒计时条 -->
+    <div class="countdown-bar" id="countdownBar">
+      <div class="countdown-top">
+        <div class="countdown-label" id="countdownLabel">议题一 · 1分钟判断</div>
+        <div class="countdown-timer" id="countdownTimer">1:00</div>
+      </div>
+      <div class="countdown-track">
+        <div class="countdown-fill" id="countdownFill" style="width:100%"></div>
+      </div>
+    </div>
+
+    <!-- 空状态 -->
+    <div class="empty-state" id="emptyState">
+      <div class="empty-icon">💬</div>
+      <div class="empty-title">编辑部待命中</div>
+      <div class="empty-desc">点击「启动编辑部讨论」<br>Agent Team 将开始围绕本次需求展开讨论</div>
+    </div>
+
+    <!-- 消息流 -->
+    <div class="messages" id="messages" style="display:none"></div>
+
+    <!-- 底部控制 -->
+    <div class="meeting-controls" id="meetingControls">
+      <div class="control-hint" id="controlHint">点击「启动编辑部讨论」开始本次项目会</div>
+      <div class="control-btns">
+        <button class="ctrl-btn secondary" id="btnMore" disabled onclick="addMoreDiscussion()">继续讨论</button>
+        <button class="ctrl-btn primary" id="btnCollect" disabled onclick="triggerPhase1Modal()">主编收敛</button>
+        <button class="ctrl-btn outline-orange" id="btnDevil" disabled onclick="addDevilVoice()">😈 黑脸补充</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════
+     议题一结论弹窗
+════════════════════════════════════ -->
+<div class="modal-overlay" id="phase1Modal">
+  <div class="modal-card">
+    <div class="modal-header">
+      <div class="modal-header-left">
+        <div class="modal-phase-badge">议题一完成</div>
+        <div class="modal-title">世界杯 × 美团外卖 · 能不能跟？</div>
+        <div class="modal-subtitle">主编已收敛 · 用时约 1 分钟 · 4 条核心结论</div>
+      </div>
+      <button class="modal-close" onclick="closePhase1Modal()">✕</button>
+    </div>
+
+    <div class="modal-body">
+      <div class="conclusion-list" id="conclusionList">
+        <div class="conclusion-item" data-idx="0">
+          <div class="conclusion-icon">✅</div>
+          <div class="conclusion-content">
+            <div class="conclusion-label" style="color:#22c55e">总结论</div>
+            <div class="conclusion-text"><strong>值得跟，但必须差异化。</strong>世界杯热度确定性高，外卖场景天然契合，但"夜宵节"已被饿了么占位，直接复制会有跟风感。</div>
+          </div>
+        </div>
+        <div class="conclusion-item" data-idx="1">
+          <div class="conclusion-icon">🎯</div>
+          <div class="conclusion-content">
+            <div class="conclusion-label" style="color:#60a5fa">核心角度</div>
+            <div class="conclusion-text">不做"夜宵节促销"，做<strong>「球迷身份认同」</strong>——让用户说"我就是这样看球的"，外卖是看球仪式的一部分，不是促销工具。</div>
+          </div>
+        </div>
+        <div class="conclusion-item" data-idx="2">
+          <div class="conclusion-icon">⚠️</div>
+          <div class="conclusion-content">
+            <div class="conclusion-label" style="color:#f97316">主要风险</div>
+            <div class="conclusion-text">① 赛事结果绑定需设兜底（无论输赢都值得好好吃）；② 达人必须是真实球迷，内容不能有广告感，否则会被嘲"品牌装球迷"。</div>
+          </div>
+        </div>
+        <div class="conclusion-item" data-idx="3">
+          <div class="conclusion-icon">⏰</div>
+          <div class="conclusion-content">
+            <div class="conclusion-label" style="color:#a855f7">行动窗口</div>
+            <div class="conclusion-text"><strong>7天内启动</strong>，赛事开幕前完成首波投放。建议立即进入议题二：主画面方向、达人 Brief、文案、脚本方向。</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 补充意见 -->
+      <div class="supplement-area">
+        <div class="supplement-toggle" id="supplementToggle" onclick="toggleSupplement()">
+          <span class="toggle-icon">+</span>
+          <span>有补充意见？告诉编辑部</span>
+        </div>
+        <div class="supplement-input-area" id="supplementInputArea">
+          <div class="supplement-input-row">
+            <input class="supplement-input" id="supplementInput" placeholder="例如：我希望加入城市差异化角度..." />
+            <button class="supplement-send" onclick="sendSupplement()">发送给主编</button>
+          </div>
+          <div class="supplement-response" id="supplementResponse">
+            <div class="supplement-response-label">😈 黑脸 · 补充</div>
+            <div id="supplementResponseText"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-footer">
+      <div class="modal-footer-hint"><strong>议题一已完成</strong> · 进入议题二开始 30 分钟方案包讨论</div>
+      <div class="modal-footer-btns">
+        <button class="modal-btn secondary" onclick="closePhase1Modal()">稍后再看</button>
+        <button class="modal-btn next" onclick="startPhase2()">进入议题二 <span class="arrow">→</span></button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════
+     议题二弹窗（30分钟方案包）
+════════════════════════════════════ -->
+<div class="phase2-modal-overlay" id="phase2Modal">
+  <div class="phase2-card">
+    <div class="phase2-header">
+      <div class="phase2-badge">⚡ 议题二 · 30分钟方案包</div>
+      <div class="phase2-title">主画面 · 达人 Brief · 文案 · 脚本方向</div>
+      <div class="phase2-subtitle">编辑部正在生成完整方案包，请稍候</div>
+    </div>
+
+    <div class="phase2-countdown" id="phase2CountdownArea">
+      <div class="phase2-countdown-top">
+        <div class="phase2-countdown-label">议题二 · 30分钟方案包</div>
+        <div class="phase2-countdown-timer" id="phase2Timer">30:00</div>
+      </div>
+      <div class="phase2-countdown-track">
+        <div class="phase2-countdown-fill" id="phase2Fill" style="width:100%"></div>
+      </div>
+    </div>
+
+    <!-- 议题二消息流 -->
+    <div class="phase2-messages" id="phase2Messages"></div>
+
+    <!-- 方案包 -->
+    <div class="phase2-package" id="phase2Package">
+      <div class="pkg-grid">
+        <div class="pkg-card" data-delay="0">
+          <div class="pkg-card-icon">🎨</div>
+          <div class="pkg-card-label" style="color:#f97316">主画面方向</div>
+          <div class="pkg-card-title">「这届球迷，用外卖看球」</div>
+          <div class="pkg-card-body">主视觉：球迷在家看球，桌上摆满外卖，画面有烟火气。<br><strong>核心文案：</strong>不是"送你看球"，而是"你本来就是这样看球的"。强调真实感和身份认同，避免促销感。</div>
+          <div class="pkg-card-footer">
+            <div class="pkg-status-dot">已就绪</div>
+            <button class="pkg-view-btn" onclick="openDrawer('visual')">查看完整交付物 <span class="view-arrow">→</span></button>
+          </div>
+        </div>
+        <div class="pkg-card" data-delay="150">
+          <div class="pkg-card-icon">🧑‍🚀</div>
+          <div class="pkg-card-label" style="color:#a855f7">达人 Brief</div>
+          <div class="pkg-card-title">生活类 + 球迷垂类达人</div>
+          <div class="pkg-card-body"><strong>核心诉求：</strong>真实还原"在家看球"场景，外卖自然出现在画面中，不强调促销。<br><strong>禁忌：</strong>不要开箱式拍法，不要强调价格。<br><strong>量级：</strong>10w-100w 腰部为主。</div>
+          <div class="pkg-card-footer">
+            <div class="pkg-status-dot">已就绪</div>
+            <button class="pkg-view-btn" onclick="openDrawer('brief')">查看完整交付物 <span class="view-arrow">→</span></button>
+          </div>
+        </div>
+        <div class="pkg-card" data-delay="300">
+          <div class="pkg-card-icon">📝</div>
+          <div class="pkg-card-label" style="color:#22c55e">小红书文案</div>
+          <div class="pkg-card-title">「在家看球的正确打开方式🏆」</div>
+          <div class="pkg-card-body">以第一人称讲述"我的看球仪式感"，自然带出外卖品类（啤酒、小龙虾、烤串）。<br><strong>结尾引导：</strong>你们看球都点什么？评论区晒单。<br><strong>标签：</strong>#世界杯 #在家看球 #外卖仪式感</div>
+          <div class="pkg-card-footer">
+            <div class="pkg-status-dot">已就绪</div>
+            <button class="pkg-view-btn" onclick="openDrawer('copy')">查看完整交付物 <span class="view-arrow">→</span></button>
+          </div>
+        </div>
+        <div class="pkg-card" data-delay="450">
+          <div class="pkg-card-icon">🎬</div>
+          <div class="pkg-card-label" style="color:#fbbf24">短视频脚本</div>
+          <div class="pkg-card-title">三幕结构 · 30-45 秒</div>
+          <div class="pkg-card-body"><strong>第一幕（0-10s）：</strong>球迷在家准备看球，手机下单外卖。<br><strong>第二幕（10-30s）：</strong>外卖到了，摆上桌，开球了，一家人欢呼。<br><strong>第三幕（30-45s）：</strong>"这届世界杯，用美团看球"，品牌露出。</div>
+          <div class="pkg-card-footer">
+            <div class="pkg-status-dot">已就绪</div>
+            <button class="pkg-view-btn" onclick="openDrawer('script')">查看完整交付物 <span class="view-arrow">→</span></button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="phase2-footer" id="phase2Footer">
+      <div class="phase2-footer-hint" id="phase2FooterHint">方案包生成中，请稍候...</div>
+      <div class="phase2-footer-btns">
+        <button class="phase2-btn secondary" onclick="closePhase2Modal()">稍后再看</button>
+        <button class="phase2-btn launch" id="phase2LaunchBtn" disabled onclick="launchProject()">🚀 启动项目</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════
+     交付物详情抽屉
+════════════════════════════════════ -->
+<div class="drawer-overlay" id="drawerOverlay" onclick="closeDrawerOnBg(event)">
+  <div class="drawer" id="drawer">
+    <div class="drawer-header">
+      <div class="drawer-header-left">
+        <div class="drawer-type-badge" id="drawerBadge"></div>
+        <div class="drawer-title" id="drawerTitle"></div>
+        <div class="drawer-meta" id="drawerMeta"></div>
+      </div>
+      <button class="drawer-close" onclick="closeDrawer()">✕</button>
+    </div>
+    <div class="drawer-body" id="drawerBody"></div>
+    <div class="drawer-footer">
+      <button class="drawer-btn secondary" onclick="closeDrawer()">关闭</button>
+      <button class="drawer-btn primary" onclick="closeDrawer()">✓ 确认交付物</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── 成功状态 ── -->
+<div class="success-overlay" id="successOverlay">
+  <div class="success-card">
+    <div class="success-icon">🚀</div>
+    <div class="success-title">项目已启动</div>
+    <div class="success-body">
+      「世界杯 × 美团外卖 · 球迷身份认同」内容战役已进入执行阶段。<br>
+      Demo Agent 将在 30 分钟内完成完整执行包，包含排期、审批材料和达人名单。<br><br>
+      <strong>有间编辑部将持续跟进项目进度，并在项目结束后生成复盘报告。</strong>
+    </div>
+    <button class="success-close" onclick="document.getElementById('successOverlay').classList.remove('show')">关闭</button>
+  </div>
+</div>
+
+<script>
+// ── 状态 ──
+let meetingStarted = false;
+let isCollected = false;
+let pendingCollect = false; // 倒计时到0但讨论链还在跑，等链播完再收敛
+let countdownInterval = null;
+let countdownSeconds = 60;
+let phase2CountdownInterval = null;
+let phase2Seconds = 90; // 演示用90秒代替30分钟
+let devilIdx = 0;
+let moreIdx = 0;
+
+// ── 议题一消息 ──
+const phase1Messages = [
+  { role:'owner', roleLabel:'Owner', cls:'owner', text:'我刚看到饿了么世界杯夜宵节首日 GMV 涨了 23%，我们能不能跟？有没有差异化的切入点，不要只是复制他们的夜宵节形式。' },
+  { role:'opinion', roleLabel:'舆论专家', cls:'opinion', text:'从舆论水位来看，世界杯热度确定性很高，但"夜宵节"这个词已经被饿了么占位了。用户现在看到类似活动会有"又是这套"的疲劳感。建议找一个更有情感共鸣的角度，而不是功能性促销。' },
+  { role:'content', roleLabel:'内容选题', cls:'content', text:'我看了一下案例库，最有效的世界杯营销不是绑定赛事结果，而是绑定"看球仪式感"。瑞幸的"进球免费喝"是赛事绑定，百威的"球迷身份证"是身份认同——后者传播周期更长，用户主动参与度更高。我们可以走身份认同这条路。' },
+  { role:'devil', roleLabel:'😈 黑脸', cls:'devil', text:'先泼冷水：身份认同这个方向听起来好，但执行起来很容易变成"假球迷内容"——用户一眼看出是品牌做的，不是真实的球迷表达。如果达人选错了，或者文案太刻意，反而会被嘲"品牌装球迷"。这个风险你们想清楚了吗？' },
+  { role:'content', roleLabel:'内容选题', cls:'content', text:'黑脸说得对。所以达人选择很关键——要选真实的球迷博主，而不是泛生活类达人硬蹭热点。内容要以第一人称讲"我的看球仪式"，外卖自然出现在场景里，不强调促销。真实感是这个方向成立的前提。' },
+  { role:'editor', roleLabel:'主编', cls:'editor', text:'好，我来收一下目前的讨论。方向是成立的：不做"夜宵节"，做"球迷身份认同"。核心是让用户说"我就是这样看球的"，外卖是看球仪式的一部分，不是促销工具。黑脸的风险点也要写进执行规范——达人必须是真实球迷，内容不能有广告感。' }
+];
+
+// 每次点击黑脸，触发一套完整的多轮讨论链（黑脸开炮 → 其他 Agent 接力回应）
+const devilThreads = [
+  // 第一轮：赛事结果风险
+  [
+    { role:'devil', roleLabel:'😈 黑脸', cls:'devil',
+      text:'泼一盆冷水：如果世界杯期间中国队表现不好，"看球仪式感"的情绪可能会反转，用户会觉得这个活动在嘲讽他们。这个风险有没有兜底方案？' },
+    { role:'opinion', roleLabel:'舆论专家', cls:'opinion',
+      text:'黑脸说的这个风险是真实存在的。我查了一下 2022 年世界杯期间的舆论数据，中国队没出线之后，相关话题的情绪值下降了 40%。建议把情绪锚点从"赛事结果"转移到"陪伴感"——无论输赢，好好吃一顿是刚需。' },
+    { role:'content', roleLabel:'内容选题', cls:'content',
+      text:'同意舆论专家的判断。文案方向可以加一条兜底：「不管谁赢，外卖先到」——把焦点从赛事结果拉回到"看球这件事本身"。这样即使赛事结果不理想，内容也不会显得尴尬。' },
+    { role:'editor', roleLabel:'主编', cls:'editor',
+      text:'好，这条风险已经有了应对方向：兜底文案「不管谁赢，外卖先到」，把情绪锚点从赛事结果转移到陪伴感。这个要写进执行规范，达人 brief 里也要体现。' }
+  ],
+  // 第二轮：达人选择风险
+  [
+    { role:'devil', roleLabel:'😈 黑脸', cls:'devil',
+      text:'再补一个执行层面的风险：达人 brief 里要明确禁止"开箱式"拍法。那种把外卖袋子一个个打开展示的视频，用户已经审美疲劳了。要的是生活流，不是开箱流。这个如果不写清楚，达人会按自己的习惯拍。' },
+    { role:'content', roleLabel:'内容选题', cls:'content',
+      text:'黑脸说得对，这个坑我们之前踩过。建议 brief 里直接给参考视频——找 3 条"真实球迷在家看球"的素人视频作为风格参考，比文字描述有效得多。达人看了就知道要什么感觉。' },
+    { role:'opinion', roleLabel:'舆论专家', cls:'opinion',
+      text:'补充一个数据支撑：小红书上"在家看球"相关笔记，素人感强的内容平均互动率比精致开箱类高 2.3 倍。这个数据可以直接放进 brief 里，让达人理解为什么要这样拍。' },
+    { role:'editor', roleLabel:'主编', cls:'editor',
+      text:'收到。达人 brief 要加两条：① 禁止开箱式拍法，附参考视频；② 附上素人感内容互动率数据，让达人理解方向的底层逻辑。这两条加进去，执行偏差会小很多。' }
+  ],
+  // 第三轮：平台节奏风险
+  [
+    { role:'devil', roleLabel:'😈 黑脸', cls:'devil',
+      text:'还有一个问题没人提：我们的投放节奏是跟着赛程走，还是统一铺量？如果统一铺量，很可能在冷场的比赛日浪费预算；如果跟赛程走，运营压力会很大，能不能执行到位？' },
+    { role:'opinion', roleLabel:'舆论专家', cls:'opinion',
+      text:'这个问题很关键。从平台数据来看，世界杯相关话题在抖音的高峰期是比赛开始前 2 小时和比赛结束后 1 小时。建议做"赛程触发式投放"——提前排好每场比赛的内容，比赛日自动触发，非比赛日只做基础维护。' },
+    { role:'content', roleLabel:'内容选题', cls:'content',
+      text:'赛程触发式投放这个方向可行，但需要提前准备好每场比赛对应的内容素材。建议做一个"内容日历"，把世界杯赛程和内容发布节点对应起来，这样运营执行压力会小很多。' },
+    { role:'editor', roleLabel:'主编', cls:'editor',
+      text:'好，投放节奏确定为赛程触发式。需要在议题二里输出一个内容日历，把赛程和内容节点对应起来。这个加进 30 分钟方案包的交付物里。' }
+  ]
+];
+
+let devilThreadIdx = 0;
+let isDevilThreadRunning = false; // 防止重复触发
+
+const moreMessages = [
+  { role:'content', roleLabel:'内容选题', cls:'content', text:'补充一个选题方向：可以做"球迷城市地图"——不同城市的球迷看球习惯不一样，北京球迷爱烤串，成都球迷爱火锅，上海球迷爱日料。这个方向可以做城市定向投放，同时激发用户晒出自己城市的看球方式。' },
+  { role:'opinion', roleLabel:'舆论专家', cls:'opinion', text:'从平台数据来看，世界杯相关话题在抖音的高峰期是比赛开始前 2 小时和比赛结束后 1 小时。建议内容发布节奏跟着赛程走，而不是统一铺量。' }
+];
+
+// 议题二消息
+const phase2Messages = [
+  { role:'editor', roleLabel:'主编', cls:'editor', text:'议题二开始。我们已经确认了"球迷身份认同"这个方向，现在需要把它落地成可执行的方案包：主画面、达人 brief、小红书文案、短视频脚本。各位开始吧。' },
+  { role:'content', roleLabel:'内容选题', cls:'content', text:'主画面方向我来提：核心创意是「这届球迷，用外卖看球」。主视觉是球迷在家看球，桌上摆满外卖，画面要有烟火气，不要精致感。文案方向是"你本来就是这样看球的"，强调真实感和身份认同。' },
+  { role:'demo', roleLabel:'🚀 Demo执行', cls:'demo', text:'达人 brief 我来起草：目标是生活类 + 球迷垂类达人，粉丝量级 10w-100w 腰部为主。核心诉求是真实还原"在家看球"场景，外卖自然出现在画面中，不强调促销。禁忌：不要开箱式拍法，不要强调价格。' },
+  { role:'content', roleLabel:'内容选题', cls:'content', text:'小红书文案方向：标题「在家看球的正确打开方式🏆」，以第一人称讲述"我的看球仪式感"，自然带出外卖品类（啤酒、小龙虾、烤串）。结尾引导：你们看球都点什么？评论区晒单。标签：#世界杯 #在家看球 #外卖仪式感。' },
+  { role:'demo', roleLabel:'🚀 Demo执行', cls:'demo', text:'短视频脚本三幕结构：第一幕（0-10s）球迷在家准备看球，手机下单外卖；第二幕（10-30s）外卖到了，摆上桌，开球了，一家人欢呼；第三幕（30-45s）字幕"这届世界杯，用美团看球"，品牌露出。时长控制在 30-45 秒。' },
+  { role:'devil', roleLabel:'😈 黑脸', cls:'devil', text:'补充一个执行风险：短视频第二幕的"一家人欢呼"场景，如果拍得太完美会有广告感。建议加一些真实的"看球失误"细节，比如球没进、大家叹气，然后继续吃外卖——这种真实感才能让用户共鸣。' },
+  { role:'editor', roleLabel:'主编', cls:'editor', text:'好，方案包已经成型。四个方向都有了：主画面、达人 brief、小红书文案、短视频脚本。黑脸的执行细节也要写进去。方案包已就绪，请负责人确认是否启动项目。' }
+];
+
+// ── 启动 ──
+function startMeeting() {
+  if (meetingStarted) return;
+  meetingStarted = true;
+
+  document.getElementById('startBtn').disabled = true;
+  document.getElementById('startBtn').innerHTML = '<span>⏳</span> 讨论进行中...';
+  document.getElementById('emptyState').style.display = 'none';
+  document.getElementById('messages').style.display = 'block';
+
+  // 激活 chips
+  document.getElementById('agentChips').querySelectorAll('.agent-chip').forEach(c => c.classList.remove('inactive'));
+
+  // 状态
+  const status = document.getElementById('meetingStatus');
+  status.textContent = '议题一 · 讨论中';
+  status.classList.remove('idle');
+
+  // 提示
+  document.getElementById('controlHint').textContent = '议题一进行中 · 可随时介入：黑脸补充 / 主编收敛';
+  document.getElementById('controlHint').classList.add('active-hint');
+
+  // 启用按钮
+  document.getElementById('btnMore').disabled = false;
+  document.getElementById('btnDevil').disabled = false;
+
+  // 显示倒计时
+  document.getElementById('countdownBar').classList.add('show');
+  startCountdown();
+
+  // 播放消息
+  playMessages(document.getElementById('messages'), phase1Messages, 0, () => {
+    document.getElementById('btnCollect').disabled = false;
+  });
+}
+
+// ── 倒计时 ──
+function startCountdown() {
+  countdownSeconds = 60;
+  updateCountdownUI();
+  countdownInterval = setInterval(() => {
+    countdownSeconds--;
+    updateCountdownUI();
+    if (countdownSeconds <= 0) {
+      clearInterval(countdownInterval);
+      if (!isCollected) {
+        if (isDevilThreadRunning) {
+          // 讨论链还在跑，挂起收敛，等链播完再触发
+          pendingCollect = true;
+          // 倒计时显示"等待收敛..."提示
+          document.getElementById('countdownTimer').textContent = '收敛中';
+          document.getElementById('countdownLabel').textContent = '主编等待讨论结束后收敛';
+        } else {
+          setTimeout(() => triggerPhase1Modal(), 600);
+        }
+      }
+    }
+  }, 1000);
+}
+
+function updateCountdownUI() {
+  const total = 60;
+  const pct = (countdownSeconds / total) * 100;
+  const mins = Math.floor(countdownSeconds / 60);
+  const secs = countdownSeconds % 60;
+  const timerEl = document.getElementById('countdownTimer');
+  const fillEl = document.getElementById('countdownFill');
+
+  timerEl.textContent = `${mins}:${secs.toString().padStart(2,'0')}`;
+  fillEl.style.width = pct + '%';
+
+  if (countdownSeconds <= 10) {
+    timerEl.className = 'countdown-timer danger';
+    fillEl.className = 'countdown-fill danger';
+  } else if (countdownSeconds <= 20) {
+    timerEl.className = 'countdown-timer warn';
+    fillEl.className = 'countdown-fill warn';
+  } else {
+    timerEl.className = 'countdown-timer';
+    fillEl.className = 'countdown-fill';
+  }
+}
+
+// ── 消息播放 ──
+function playMessages(container, msgs, idx, onDone) {
+  if (idx >= msgs.length) {
+    if (onDone) onDone();
+    return;
+  }
+  showTypingIn(container, msgs[idx].roleLabel, msgs[idx].cls, () => {
+    addMessageTo(container, msgs[idx]);
+    setTimeout(() => playMessages(container, msgs, idx + 1, onDone), 700);
+  });
+}
+
+function showTypingIn(container, roleLabel, cls, callback) {
+  const typing = document.createElement('div');
+  typing.className = 'typing';
+  typing.id = 'typingIndicator_' + container.id;
+  typing.innerHTML = `<div class="msg-role ${cls}" style="opacity:0.6">${roleLabel}</div><div class="typing-dots"><span></span><span></span><span></span></div>`;
+  container.appendChild(typing);
+  container.scrollTop = container.scrollHeight;
+  const delay = 1100 + Math.random() * 700;
+  setTimeout(() => {
+    const t = document.getElementById('typingIndicator_' + container.id);
+    if (t) t.remove();
+    callback();
+  }, delay);
+}
+
+function addMessageTo(container, msg) {
+  const now = new Date();
+  const time = now.getHours().toString().padStart(2,'0') + ':' + now.getMinutes().toString().padStart(2,'0');
+  const el = document.createElement('div');
+  el.className = `msg ${msg.role}`;
+  el.innerHTML = `<div class="msg-role ${msg.cls}">${msg.roleLabel}</div><div class="msg-body"><div class="msg-text">${msg.text}</div><div class="msg-time">${time}</div></div>`;
+  container.appendChild(el);
+  container.scrollTop = container.scrollHeight;
+}
+
+// ── 黑脸补充：触发完整多轮讨论链 ──
+function addDevilVoice() {
+  if (!meetingStarted || isCollected || isDevilThreadRunning) return;
+
+  // 锁定按钮，防止重复触发
+  isDevilThreadRunning = true;
+  document.getElementById('btnDevil').disabled = true;
+  document.getElementById('btnDevil').textContent = '讨论中...';
+
+  const thread = devilThreads[devilThreadIdx % devilThreads.length];
+  devilThreadIdx++;
+
+  // 播放这一轮讨论链（黑脸 + 其他 Agent 接力）
+  playDevilThread(thread, 0, () => {
+    // 整轮播完后解锁
+    isDevilThreadRunning = false;
+    if (!isCollected) {
+      document.getElementById('btnDevil').disabled = false;
+      document.getElementById('btnDevil').textContent = '😈 黑脸补充';
+    }
+    // 如果倒计时已经到0，现在才触发收敛
+    if (pendingCollect) {
+      pendingCollect = false;
+      setTimeout(() => triggerPhase1Modal(), 400);
+    }
+  });
+}
+
+// 逐条播放一轮讨论链
+function playDevilThread(thread, idx, onDone) {
+  if (isCollected) { if (onDone) onDone(); return; }
+  if (idx >= thread.length) { if (onDone) onDone(); return; }
+
+  const container = document.getElementById('messages');
+  showTypingIn(container, thread[idx].roleLabel, thread[idx].cls, () => {
+    addMessageTo(container, thread[idx]);
+    // 最后一条（主编总结）稍微停顿久一点
+    const gap = idx === thread.length - 1 ? 1000 : 600;
+    setTimeout(() => playDevilThread(thread, idx + 1, onDone), gap);
+  });
+}
+
+function addMoreDiscussion() {
+  if (!meetingStarted || isCollected || isDevilThreadRunning) return;
+  const msg = moreMessages[moreIdx % moreMessages.length];
+  moreIdx++;
+  showTypingIn(document.getElementById('messages'), msg.roleLabel, msg.cls, () => addMessageTo(document.getElementById('messages'), msg));
+}
+
+// ── 触发议题一弹窗 ──
+function triggerPhase1Modal() {
+  if (isCollected) return;
+  isCollected = true;
+  clearInterval(countdownInterval);
+
+  // 停止倒计时显示
+  document.getElementById('countdownTimer').textContent = '完成';
+  document.getElementById('countdownFill').style.width = '0%';
+
+  // 更新状态
+  document.getElementById('meetingStatus').textContent = '议题一 · 已完成';
+  document.getElementById('btnCollect').disabled = true;
+  document.getElementById('btnMore').disabled = true;
+  document.getElementById('btnDevil').disabled = true;
+  document.getElementById('btnDevil').textContent = '😈 黑脸补充';
+  isDevilThreadRunning = false;
+
+  // 更新预期交付卡片
+  document.getElementById('phase1Row').classList.remove('active-phase');
+  document.getElementById('phase1Row').classList.add('done-phase');
+  document.getElementById('phase1Check').textContent = '✓';
+
+  // 显示弹窗
+  const modal = document.getElementById('phase1Modal');
+  modal.classList.add('show');
+
+  // 逐条淡入结论
+  const items = document.querySelectorAll('.conclusion-item');
+  items.forEach((item, i) => {
+    setTimeout(() => item.classList.add('visible'), 300 + i * 200);
+  });
+}
+
+function closePhase1Modal() {
+  document.getElementById('phase1Modal').classList.remove('show');
+}
+
+// ── 补充意见 ──
+function toggleSupplement() {
+  const toggle = document.getElementById('supplementToggle');
+  const area = document.getElementById('supplementInputArea');
+  toggle.classList.toggle('open');
+  area.classList.toggle('show');
+  if (area.classList.contains('show')) {
+    setTimeout(() => document.getElementById('supplementInput').focus(), 100);
+  }
+}
+
+const supplementResponses = {
+  default: '收到。这个补充很有价值，我会把它加入到议题二的讨论中，在达人 brief 和文案方向里体现出来。',
+  city: '城市差异化这个角度很好！北京烤串、成都火锅、上海日料——这可以做成定向投放，同时激发用户晒出自己城市的看球方式，互动性会更强。我会在议题二的方案包里加入这个方向。',
+  risk: '这个风险点我记下了。建议在达人 brief 里加一条：内容要有"真实的看球失误"细节，比如球没进、大家叹气然后继续吃外卖——这种真实感才能让用户共鸣，避免广告感。',
+};
+
+function sendSupplement() {
+  const input = document.getElementById('supplementInput');
+  const text = input.value.trim();
+  if (!text) return;
+
+  // 选择回应
+  let response = supplementResponses.default;
+  if (text.includes('城市') || text.includes('地域') || text.includes('定向')) response = supplementResponses.city;
+  if (text.includes('风险') || text.includes('真实') || text.includes('广告')) response = supplementResponses.risk;
+
+  // 显示回应
+  const respEl = document.getElementById('supplementResponse');
+  document.getElementById('supplementResponseText').textContent = response;
+  respEl.classList.add('show');
+
+  // 追加到结论列表
+  const list = document.getElementById('conclusionList');
+  const newItem = document.createElement('div');
+  newItem.className = 'conclusion-item added';
+  newItem.innerHTML = `
+    <div class="conclusion-icon">💬</div>
+    <div class="conclusion-content">
+      <div class="conclusion-label" style="color:#f97316">你的补充</div>
+      <div class="conclusion-text">${text}</div>
+    </div>
+  `;
+  list.appendChild(newItem);
+  setTimeout(() => newItem.classList.add('visible'), 50);
+
+  input.value = '';
+}
+
+// ── 进入议题二 ──
+function previewPackage() {
+  // 直接打开议题二弹窗并跳到方案包，跳过流程
+  const modal = document.getElementById('phase2Modal');
+  modal.classList.add('show');
+  // 直接显示方案包，不播消息
+  document.getElementById('phase2Messages').style.display = 'none';
+  document.getElementById('phase2CountdownArea').style.display = 'none';
+  const pkg = document.getElementById('phase2Package');
+  pkg.classList.add('show');
+  const cards = pkg.querySelectorAll('.pkg-card');
+  cards.forEach((card, i) => {
+    setTimeout(() => card.classList.add('visible'), i * 100);
+  });
+  document.getElementById('phase2FooterHint').textContent = '方案包已就绪 · 点击各卡片按钮查看完整交付物';
+  document.getElementById('phase2LaunchBtn').disabled = false;
+}
+
+function startPhase2() {
+  closePhase1Modal();
+
+  // 更新预期交付
+  document.getElementById('phase2Row').classList.add('active-phase');
+
+  // 显示议题二弹窗
+  const modal = document.getElementById('phase2Modal');
+  modal.classList.add('show');
+
+  // 启动议题二倒计时（90秒演示）
+  phase2Seconds = 90;
+  updatePhase2CountdownUI();
+  phase2CountdownInterval = setInterval(() => {
+    phase2Seconds--;
+    updatePhase2CountdownUI();
+    if (phase2Seconds <= 0) {
+      clearInterval(phase2CountdownInterval);
+    }
+  }, 1000);
+
+  // 播放议题二消息
+  const container = document.getElementById('phase2Messages');
+  playMessages(container, phase2Messages, 0, () => {
+    // 消息播完，显示方案包
+    setTimeout(() => showPhase2Package(), 800);
+  });
+}
+
+function updatePhase2CountdownUI() {
+  const total = 90;
+  const pct = (phase2Seconds / total) * 100;
+  // 显示为 30:00 倒计时（映射）
+  const displaySecs = Math.round((phase2Seconds / total) * 1800);
+  const mins = Math.floor(displaySecs / 60);
+  const secs = displaySecs % 60;
+  document.getElementById('phase2Timer').textContent = `${mins}:${secs.toString().padStart(2,'0')}`;
+  document.getElementById('phase2Fill').style.width = pct + '%';
+}
+
+function showPhase2Package() {
+  clearInterval(phase2CountdownInterval);
+  document.getElementById('phase2Timer').textContent = '完成';
+  document.getElementById('phase2Fill').style.width = '0%';
+
+  // 隐藏消息流，显示方案包
+  document.getElementById('phase2Messages').style.display = 'none';
+  const pkg = document.getElementById('phase2Package');
+  pkg.classList.add('show');
+
+  // 逐卡淡入
+  const cards = pkg.querySelectorAll('.pkg-card');
+  cards.forEach((card, i) => {
+    const delay = parseInt(card.dataset.delay) || i * 150;
+    setTimeout(() => card.classList.add('visible'), 200 + delay);
+  });
+
+  // 更新底部
+  document.getElementById('phase2FooterHint').textContent = '方案包已就绪 · 请负责人确认是否启动项目';
+  document.getElementById('phase2LaunchBtn').disabled = false;
+
+  // 更新预期交付
+  document.getElementById('phase2Row').classList.remove('active-phase');
+  document.getElementById('phase2Row').classList.add('done-phase');
+  document.getElementById('phase2Check').textContent = '✓';
+}
+
+function closePhase2Modal() {
+  document.getElementById('phase2Modal').classList.remove('show');
+}
+
+function launchProject() {
+  closePhase2Modal();
+  document.getElementById('successOverlay').classList.add('show');
+  // 更新预期交付
+  document.getElementById('phase3Row').classList.add('active-phase');
+}
+
+function editBrief() {
+  const text = document.querySelector('.brief-text');
+  const current = text.innerText;
+  const newText = prompt('编辑需求摘要：', current);
+  if (newText) text.innerHTML = newText;
+}
+
+// ── Session 侧边栏 ──
+const sessionMeta = {
+  'sess-1': { name: '世界杯外卖营销',   status: 'live' },
+  'sess-2': { name: '六一亲子场景种草', status: 'done' },
+  'sess-3': { name: '山姆会员内容策略', status: 'idle' },
+};
+let sessionCounter = 4;
+let activeSessionId = 'sess-1';
+
+const statusLabel = { live: '讨论中', done: '已交付', idle: '待启动' };
+
+function renderSessList() {
+  const list = document.getElementById('sessList');
+  list.innerHTML = '';
+  Object.entries(sessionMeta).forEach(([id, meta]) => {
+    const item = document.createElement('div');
+    item.className = 'sess-item' + (id === activeSessionId ? ' active' : '');
+    item.id = 'sitem-' + id;
+    item.innerHTML = `
+      <span class="sess-dot ${meta.status}"></span>
+      <div class="sess-info">
+        <div class="sess-name">${meta.name}</div>
+        <span class="sess-badge ${meta.status}">${statusLabel[meta.status]}</span>
+      </div>
+      <div class="sess-del" onclick="event.stopPropagation();deleteSession('${id}')">✕</div>
+    `;
+    item.onclick = () => switchSession(id);
+    list.appendChild(item);
+  });
+  // 更新 toggle 按钮状态
+  const hasLive = Object.values(sessionMeta).some(m => m.status === 'live');
+  document.getElementById('sessToggle').classList.toggle('has-live', hasLive);
+}
+
+function toggleSessPanel() {
+  document.getElementById('sessOverlay').classList.toggle('open');
+}
+
+function closeSessPanel(e) {
+  if (e.target === document.getElementById('sessOverlay')) toggleSessPanel();
+}
+
+function switchSession(id) {
+  activeSessionId = id;
+  renderSessList();
+  const meta = sessionMeta[id];
+  if (!meta) return;
+  const statusMap = { live: '等待启动', done: '已交付 · ' + meta.name, idle: '待启动 · ' + meta.name };
+  if (meta.status !== 'live') {
+    document.getElementById('meetingStatus').textContent = statusMap[meta.status];
+  } else {
+    document.getElementById('meetingStatus').textContent = '等待启动';
+  }
+  // 关闭侧边栏
+  document.getElementById('sessOverlay').classList.remove('open');
+}
+
+function deleteSession(id) {
+  if (Object.keys(sessionMeta).length <= 1) return;
+  const wasActive = id === activeSessionId;
+  delete sessionMeta[id];
+  if (wasActive) {
+    activeSessionId = Object.keys(sessionMeta)[0];
+  }
+  renderSessList();
+}
+
+function addSession() {
+  const name = prompt('新建讨论主题：', '新议题 ' + sessionCounter);
+  if (!name) return;
+  const id = 'sess-' + sessionCounter++;
+  sessionMeta[id] = { name, status: 'idle' };
+  activeSessionId = id;
+  renderSessList();
+}
+
+// 初始化渲染
+document.addEventListener('DOMContentLoaded', renderSessList);
+
+// ══════════════════════════════════════════════════════
+//  交付物抽屉
+// ══════════════════════════════════════════════════════
+const drawerData = {
+  visual: {
+    badge: '🎨 主画面视觉',
+    title: '主画面视觉方向交付物',
+    meta: '由 视觉Agent 生成 · 2025-07-10 14:32',
+    html: `
+      <div class="dw-section">
+        <div class="dw-section-title">📌 核心视觉概念</div>
+        <div class="dw-card highlight">
+          <div class="dw-concept-name">「这届球迷，用外卖看球」</div>
+          <div class="dw-concept-desc">不是「送你看球」，而是「你本来就是这样看球的」。主视觉聚焦真实的客厅看球场景：沙发、球衣、电视屏幕上的比赛画面，桌上自然摆放着小龙虾、烤串、啤酒等外卖。画面有烟火气，强调身份认同而非促销感。美团外卖作为这个场景里理所当然的一部分存在，不喧宾夺主。</div>
+        </div>
+      </div>
+      <div class="dw-section">
+        <div class="dw-section-title">🖼️ 三套备选画面方案</div>
+        <div class="dw-grid-3">
+          <div class="dw-visual-card">
+            <div class="dw-visual-thumb" style="background:linear-gradient(135deg,#FF6B35,#c2410c)">
+              <span class="dw-visual-icon">🏆</span>
+            </div>
+            <div class="dw-visual-label">方案 A · 客厅主场</div>
+            <div class="dw-visual-note">俯拍茶几全景：外卖盒、啤酒罐、遥控器、球迷围巾，电视反光映在桌面，真实凌乱感</div>
+            <div class="dw-tag recommend">✓ 推荐</div>
+          </div>
+          <div class="dw-visual-card">
+            <div class="dw-visual-thumb" style="background:linear-gradient(135deg,#1e3a5f,#2563eb)">
+              <span class="dw-visual-icon">⚽</span>
+            </div>
+            <div class="dw-visual-label">方案 B · 进球瞬间</div>
+            <div class="dw-visual-note">球迷欢呼跳起，手里还拿着小龙虾，外卖袋在背景中清晰可见，捕捉情绪爆发时刻</div>
+            <div class="dw-tag">备选</div>
+          </div>
+          <div class="dw-visual-card">
+            <div class="dw-visual-thumb" style="background:linear-gradient(135deg,#064e3b,#10b981)">
+              <span class="dw-visual-icon">🍺</span>
+            </div>
+            <div class="dw-visual-label">方案 C · 备战仪式</div>
+            <div class="dw-visual-note">开球前30分钟，主角在手机上下单，屏幕显示「预计25分钟送达」，背景是已开着的电视</div>
+            <div class="dw-tag">备选</div>
+          </div>
+        </div>
+      </div>
+      <div class="dw-section">
+        <div class="dw-section-title">🎨 色彩规范</div>
+        <div class="dw-color-row">
+          <div class="dw-color-chip" style="background:#FF6200"><span>主色</span><small>#FF6200</small></div>
+          <div class="dw-color-chip" style="background:#1e3a5f;color:#fff"><span>辅色</span><small>#1E3A5F</small></div>
+          <div class="dw-color-chip" style="background:#0f172a;color:#fff"><span>底色</span><small>#0F172A</small></div>
+          <div class="dw-color-chip" style="background:#f8fafc;border:1px solid #e2e8f0"><span>文字</span><small>#F8FAFC</small></div>
+        </div>
+        <div style="margin-top:10px;font-size:12px;color:#64748b;line-height:1.6">整体色调以深夜蓝+美团橙为主，营造「夜晚看球」的沉浸感，同时保持品牌识别度。避免使用过于鲜艳的绿色（易与竞品混淆）。</div>
+      </div>
+      <div class="dw-section">
+        <div class="dw-section-title">📐 构图与视觉规范</div>
+        <div class="dw-list">
+          <div class="dw-list-item"><span class="dw-dot"></span><strong>主画面比例：</strong>16:9 横版（Banner/开屏主推）+ 9:16 竖版（信息流/小红书）</div>
+          <div class="dw-list-item"><span class="dw-dot"></span><strong>外卖元素露出：</strong>美团外卖袋/App界面必须在画面中自然出现，不做刻意特写，占画面面积约15-20%</div>
+          <div class="dw-list-item"><span class="dw-dot"></span><strong>人物处理：</strong>优先展示真实球迷状态（球衣、表情、动作），避免模特感，要有生活气息</div>
+          <div class="dw-list-item"><span class="dw-dot"></span><strong>食物呈现：</strong>小龙虾、烤串、炸鸡为主推品类，摆放自然凌乱，不做精致摆盘</div>
+          <div class="dw-list-item"><span class="dw-dot"></span><strong>文字区：</strong>画面右下角或底部1/4留白，叠加Slogan + 美团Logo，字体用黑体加粗</div>
+        </div>
+      </div>
+      <div class="dw-section">
+        <div class="dw-section-title">✍️ 主视觉 Slogan 方案</div>
+        <div class="dw-slogan-box">
+          <div class="dw-slogan-main">「这届球迷，用外卖看球」</div>
+          <div class="dw-slogan-sub">主推 Slogan · 强调身份认同，不强调促销</div>
+        </div>
+        <div style="margin-top:10px;display:flex;flex-direction:column;gap:8px">
+          <div style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.07);border-radius:8px;padding:10px 14px">
+            <div style="font-size:12px;color:#64748b;margin-bottom:3px">备选 A</div>
+            <div style="font-size:14px;font-weight:600;color:#e2e8f0">「开球了，外卖也到了」</div>
+          </div>
+          <div style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.07);border-radius:8px;padding:10px 14px">
+            <div style="font-size:12px;color:#64748b;margin-bottom:3px">备选 B</div>
+            <div style="font-size:14px;font-weight:600;color:#e2e8f0">「主场在家，外卖撑场」</div>
+          </div>
+        </div>
+      </div>
+      <div class="dw-section">
+        <div class="dw-section-title">⚠️ 视觉禁忌</div>
+        <div class="dw-list">
+          <div class="dw-list-item"><span class="dw-dot red"></span>不使用过于精致的摆盘或广告感强的布景，要保留真实生活感</div>
+          <div class="dw-list-item"><span class="dw-dot red"></span>不出现竞品Logo或竞品外卖袋</div>
+          <div class="dw-list-item"><span class="dw-dot red"></span>不使用版权不明的球队/球员图像，球衣可出现但不得有清晰队徽</div>
+          <div class="dw-list-item"><span class="dw-dot red"></span>不强调价格、折扣等促销信息（主画面层面）</div>
+        </div>
+      </div>
+    `
+  },
+  brief: {
+    badge: '📋 达人 Brief',
+    title: '达人合作 Brief 文档',
+    meta: '由 策略Agent 生成 · 2025-07-10 14:35',
+    html: `
+      <div class="dw-section">
+        <div class="dw-section-title">📌 项目基本信息</div>
+        <div class="dw-info-table">
+          <div class="dw-info-row"><div class="dw-info-key">项目名称</div><div class="dw-info-val">美团外卖 × 世界杯 「这届球迷，用外卖看球」达人种草计划</div></div>
+          <div class="dw-info-row"><div class="dw-info-key">合作周期</div><div class="dw-info-val">2025年7月10日 — 8月10日（赛事期间全程覆盖）</div></div>
+          <div class="dw-info-row"><div class="dw-info-key">合作平台</div><div class="dw-info-val">小红书（主）/ 抖音（辅）/ B站（球迷垂类）</div></div>
+          <div class="dw-info-row"><div class="dw-info-key">达人类型</div><div class="dw-info-val">生活类腰部达人 × 6位 ＋ 球迷/体育垂类达人 × 4位 ＋ 素人矩阵 × 20位</div></div>
+          <div class="dw-info-row"><div class="dw-info-key">预算区间</div><div class="dw-info-val">腰部达人单篇 ¥5,000—¥20,000 · 垂类达人单篇 ¥3,000—¥10,000</div></div>
+          <div class="dw-info-row"><div class="dw-info-key">内容形式</div><div class="dw-info-val">图文笔记（小红书主推）+ 15-30s 短视频（抖音/B站）</div></div>
+        </div>
+      </div>
+      <div class="dw-section">
+        <div class="dw-section-title">🎯 核心传播目标</div>
+        <div class="dw-goal-list">
+          <div class="dw-goal-item">
+            <div class="dw-goal-num">01</div>
+            <div class="dw-goal-text"><strong>场景绑定：</strong>强化「看球=点美团外卖」的心智，让外卖成为看球仪式感的一部分，目标曝光量 800w+</div>
+          </div>
+          <div class="dw-goal-item">
+            <div class="dw-goal-num">02</div>
+            <div class="dw-goal-text"><strong>品类带动：</strong>重点带动小龙虾、烤串、炸鸡、啤酒等「看球品类」GMV，活动期间目标品类订单量提升 25%</div>
+          </div>
+          <div class="dw-goal-item">
+            <div class="dw-goal-num">03</div>
+            <div class="dw-goal-text"><strong>UGC 沉淀：</strong>引导用户自发晒「看球外卖桌」，话题 #这届球迷用外卖看球 目标笔记量 5000+ 篇</div>
+          </div>
+        </div>
+      </div>
+      <div class="dw-section">
+        <div class="dw-section-title">👤 目标受众画像</div>
+        <div class="dw-card">
+          <div class="dw-persona-row">
+            <div class="dw-persona-item"><div class="dw-persona-label">年龄</div><div class="dw-persona-val">20-35岁</div></div>
+            <div class="dw-persona-item"><div class="dw-persona-label">城市</div><div class="dw-persona-val">一二线城市</div></div>
+            <div class="dw-persona-item"><div class="dw-persona-label">性别</div><div class="dw-persona-val">男性为主（65%）</div></div>
+            <div class="dw-persona-item"><div class="dw-persona-label">标签</div><div class="dw-persona-val">球迷 / 宅家党 / 聚会爱好者</div></div>
+          </div>
+          <div class="dw-persona-desc">核心场景：深夜/周末在家看球，懒得出门但想吃好喝好，希望外卖能「卡点」在开球前到达。内容触点：真实看球氛围、食物颜值、朋友聚会感。</div>
+        </div>
+      </div>
+      <div class="dw-section">
+        <div class="dw-section-title">📝 内容创作要求</div>
+        <div class="dw-list">
+          <div class="dw-list-item"><span class="dw-dot green"></span><strong>核心场景：</strong>在家看球，外卖自然出现在画面中（茶几、沙发旁），不做刻意特写</div>
+          <div class="dw-list-item"><span class="dw-dot green"></span><strong>必须包含：</strong>美团外卖App界面或外卖袋（自然露出），真实看球氛围（电视/投影画面可见）</div>
+          <div class="dw-list-item"><span class="dw-dot green"></span><strong>推荐品类：</strong>小龙虾🦞、烤串🍢、炸鸡🍗、啤酒🍺（优先选择平台热销单品）</div>
+          <div class="dw-list-item"><span class="dw-dot green"></span><strong>话题标签：</strong>#这届球迷用外卖看球 #美团外卖 #在家看球 #世界杯外卖</div>
+          <div class="dw-list-item"><span class="dw-dot green"></span><strong>发布时机：</strong>优先在重要赛事前1-2天或赛事当天发布，借势热点</div>
+          <div class="dw-list-item"><span class="dw-dot red"></span><strong>禁止：</strong>开箱式拍法（太广告感）、强调价格/折扣、与竞品直接对比、使用版权不明的球队图像</div>
+        </div>
+      </div>
+      <div class="dw-section">
+        <div class="dw-section-title">💡 内容角度参考（任选其一）</div>
+        <div class="dw-list">
+          <div class="dw-list-item"><span class="dw-dot blue"></span><strong>仪式感角度：</strong>「我的看球仪式感清单」，外卖是其中一项，自然带出品类</div>
+          <div class="dw-list-item"><span class="dw-dot blue"></span><strong>攻略角度：</strong>「看球点外卖避坑指南」，分享如何卡点下单、选什么品类不踩雷</div>
+          <div class="dw-list-item"><span class="dw-dot blue"></span><strong>情绪角度：</strong>「一个人看球也可以很爽」，外卖+球赛=完美夜晚，情感共鸣向</div>
+          <div class="dw-list-item"><span class="dw-dot blue"></span><strong>聚会角度：</strong>「朋友来家里看球，我提前备好了这些」，展示外卖作为待客之道</div>
+        </div>
+      </div>
+      <div class="dw-section">
+        <div class="dw-section-title">📦 品牌提供物料</div>
+        <div class="dw-list">
+          <div class="dw-list-item"><span class="dw-dot"></span>官方视觉素材包（Logo、主视觉图、世界杯主题贴纸）</div>
+          <div class="dw-list-item"><span class="dw-dot"></span>达人专属优惠券码（粉丝专享，可追踪转化数据）</div>
+          <div class="dw-list-item"><span class="dw-dot"></span>「看球外卖礼盒」实物（含品牌周边+外卖券，用于开箱/展示）</div>
+          <div class="dw-list-item"><span class="dw-dot"></span>内容审核绿色通道（24小时内反馈，不改创意方向只审合规）</div>
+          <div class="dw-list-item"><span class="dw-dot"></span>优质内容官方账号转发支持（额外流量加持）</div>
+        </div>
+      </div>
+    `
+  },
+  copy: {
+    badge: '✍️ 文案方向',
+    title: '小红书文案交付物（3篇完整版）',
+    meta: '由 文案Agent 生成 · 2025-07-10 14:38',
+    html: `
+      <div class="dw-section">
+        <div class="dw-section-title">📄 笔记一：仪式感向（适合生活类达人）</div>
+        <div class="dw-note-card">
+          <div class="dw-note-title">🏆 在家看球的正确打开方式，我研究了三届世界杯</div>
+          <div class="dw-note-body">
+            <p>作为一个看了三届世界杯的老球迷，我可以负责任地说——</p>
+            <p><strong>看球这件事，外卖选得好，比买了好位置的球票还爽。</strong></p>
+            <p>我的看球仪式感清单👇</p>
+            <p>① 开球前45分钟下单（这个时间刚好，不会凉也不会等）<br>② 必点：小龙虾🦞 + 烤串🍢 + 冰啤酒🍺，这是铁三角<br>③ 备一包纸巾，吃小龙虾用的，不是哭的（虽然有时候也是哭的）</p>
+            <p>昨晚用美团外卖点了一份麻辣小龙虾，开球前8分钟到，时机完美。</p>
+            <p>骑手小哥简直是我的MVP🏅</p>
+            <p>评论区告诉我，你们看球都点什么？</p>
+          </div>
+          <div class="dw-note-tags">#在家看球 #世界杯外卖 #美团外卖 #这届球迷用外卖看球 #看球仪式感 #小龙虾</div>
+          <div class="dw-note-meta">预计互动率：8.5% | 适合达人类型：生活日常类 / 美食类 | 发布时机：重要赛事前1天</div>
+        </div>
+      </div>
+      <div class="dw-section">
+        <div class="dw-section-title">📄 笔记二：攻略干货向（适合攻略类达人）</div>
+        <div class="dw-note-card">
+          <div class="dw-note-title">⚽ 看球点外卖避坑指南（踩过的坑都在这了）</div>
+          <div class="dw-note-body">
+            <p>世界杯期间点外卖，我踩过这些坑，你别再踩了👇</p>
+            <p><strong>❌ 坑一：开球前10分钟才下单</strong><br>外卖到了，比赛已经进了两球。正确做法：提前45分钟下单，用「预约配送」卡点到达。</p>
+            <p><strong>❌ 坑二：点了需要加热的食物</strong><br>看球根本没时间热，到手就凉了。推荐：小龙虾、烤串、炸鸡，凉了也好吃。</p>
+            <p><strong>❌ 坑三：忘记点饮料</strong><br>进球了想举杯，结果只有白开水。必备：冰啤酒或者气泡水，在备注里写「多放冰袋」。</p>
+            <p>用美团外卖的「预约配送」功能，设好时间，开球前外卖准时到，这届世界杯我没有踩过一次坑。</p>
+            <p>收藏备用，世界杯快乐🏆</p>
+          </div>
+          <div class="dw-note-tags">#看球攻略 #世界杯外卖 #美团外卖 #这届球迷用外卖看球 #外卖避坑 #在家看球</div>
+          <div class="dw-note-meta">预计互动率：10.2% | 适合达人类型：攻略干货类 / 球迷垂类 | 发布时机：赛事开始前3天</div>
+        </div>
+      </div>
+      <div class="dw-section">
+        <div class="dw-section-title">📄 笔记三：情感共鸣向（适合情感/生活类达人）</div>
+        <div class="dw-note-card">
+          <div class="dw-note-title">🍺 一个人看球，也可以很有仪式感</div>
+          <div class="dw-note-body">
+            <p>朋友都有事，今晚只有我一个人看球。</p>
+            <p>以前觉得一个人看球有点孤独，后来发现——</p>
+            <p>其实一个人看球，才是最自由的。</p>
+            <p>想骂就骂，想跳就跳，不用顾忌任何人。</p>
+            <p>提前在美团外卖下好单，小龙虾、烤串、一罐冰啤酒。</p>
+            <p>开球哨响的时候，外卖也刚好到了。</p>
+            <p>坐在沙发上，灯光调暗，电视调大声——</p>
+            <p><strong>这就是我的主场。🏆</strong></p>
+            <p>你们今晚看球吗？</p>
+          </div>
+          <div class="dw-note-tags">#一个人看球 #世界杯 #美团外卖 #这届球迷用外卖看球 #看球仪式感 #在家看球</div>
+          <div class="dw-note-meta">预计互动率：11.8% | 适合达人类型：情感生活类 | 发布时机：赛事当天晚上</div>
+        </div>
+      </div>
+    `
+  },
+  script: {
+    badge: '🎬 短视频脚本',
+    title: '三幕结构短视频脚本（30-45秒）',
+    meta: '由 脚本Agent 生成 · 2025-07-10 14:41',
+    html: `
+      <div class="dw-section">
+        <div class="dw-section-title">📌 脚本概述</div>
+        <div class="dw-card highlight">
+          <div class="dw-script-meta-row">
+            <div class="dw-script-meta-item"><span>时长</span><strong>30-45秒</strong></div>
+            <div class="dw-script-meta-item"><span>比例</span><strong>9:16 竖版</strong></div>
+            <div class="dw-script-meta-item"><span>结构</span><strong>三幕叙事</strong></div>
+            <div class="dw-script-meta-item"><span>BGM</span><strong>紧张感体育电子</strong></div>
+          </div>
+          <div class="dw-concept-desc" style="margin-top:12px">核心叙事：「备战→外卖到达→开球欢呼」三幕结构，用外卖到达时机与开球时机的完美卡点制造情绪高潮。无旁白，纯视觉+字幕+环境音，强调真实感与代入感。</div>
+        </div>
+      </div>
+      <div class="dw-section">
+        <div class="dw-section-title">🎬 第一幕：备战（0:00 — 0:10）</div>
+        <div class="dw-shot-list">
+          <div class="dw-shot">
+            <div class="dw-shot-num">SHOT 01</div>
+            <div class="dw-shot-content">
+              <div class="dw-shot-time">0:00 — 0:04</div>
+              <div class="dw-shot-desc"><strong>画面：</strong>手机屏幕特写，美团外卖App下单界面，手指点击「确认下单」，屏幕跳转到「已接单」</div>
+              <div class="dw-shot-desc"><strong>镜头：</strong>俯拍固定，背景是沙发扶手和球迷围巾</div>
+              <div class="dw-shot-desc"><strong>字幕：</strong>「开球前45分钟」</div>
+              <div class="dw-shot-desc"><strong>音效：</strong>下单成功提示音</div>
+            </div>
+          </div>
+          <div class="dw-shot">
+            <div class="dw-shot-num">SHOT 02</div>
+            <div class="dw-shot-content">
+              <div class="dw-shot-time">0:04 — 0:10</div>
+              <div class="dw-shot-desc"><strong>画面：</strong>主角（穿球衣）在客厅布置「看球阵地」：摆好遥控器、拉上窗帘、打开电视，电视上显示赛前节目</div>
+              <div class="dw-shot-desc"><strong>镜头：</strong>跟拍中景，自然光+电视蓝光，生活感强</div>
+              <div class="dw-shot-desc"><strong>字幕：</strong>「主场，布置好了」</div>
+              <div class="dw-shot-desc"><strong>音效：</strong>电视解说声（低混）</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="dw-section">
+        <div class="dw-section-title">🎬 第二幕：外卖到了（0:10 — 0:30）</div>
+        <div class="dw-shot-list">
+          <div class="dw-shot">
+            <div class="dw-shot-num">SHOT 03</div>
+            <div class="dw-shot-content">
+              <div class="dw-shot-time">0:10 — 0:15</div>
+              <div class="dw-shot-desc"><strong>画面：</strong>手机震动，美团外卖通知「骑手已到楼下」，主角从沙发弹起</div>
+              <div class="dw-shot-desc"><strong>镜头：</strong>手机特写→主角起身，快切</div>
+              <div class="dw-shot-desc"><strong>字幕：</strong>「到了！」</div>
+              <div class="dw-shot-desc"><strong>音效：</strong>通知提示音 + 沙发弹起声</div>
+            </div>
+          </div>
+          <div class="dw-shot">
+            <div class="dw-shot-num">SHOT 04</div>
+            <div class="dw-shot-content">
+              <div class="dw-shot-time">0:15 — 0:22</div>
+              <div class="dw-shot-desc"><strong>画面：</strong>开门接外卖，美团橙色袋子特写，骑手递袋瞬间，主角接过时露出笑容</div>
+              <div class="dw-shot-desc"><strong>镜头：</strong>低角度仰拍，门口逆光，橙色袋子在光线中格外显眼</div>
+              <div class="dw-shot-desc"><strong>字幕：</strong>（无字幕，让画面说话）</div>
+              <div class="dw-shot-desc"><strong>音效：</strong>保留真实环境音</div>
+            </div>
+          </div>
+          <div class="dw-shot">
+            <div class="dw-shot-num">SHOT 05</div>
+            <div class="dw-shot-content">
+              <div class="dw-shot-time">0:22 — 0:30</div>
+              <div class="dw-shot-desc"><strong>画面：</strong>俯拍茶几，外卖盒一一打开：小龙虾🦞、烤串🍢、炸鸡🍗、冰啤酒🍺，摆满桌面，热气升腾</div>
+              <div class="dw-shot-desc"><strong>镜头：</strong>俯拍慢推，慢动作0.7x，强调食物质感和丰盛感</div>
+              <div class="dw-shot-desc"><strong>字幕：</strong>「主场标配，齐了」</div>
+              <div class="dw-shot-desc"><strong>音效：</strong>开盒声、食物香气感（BGM渐强）</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="dw-section">
+        <div class="dw-section-title">🎬 第三幕：开球了（0:30 — 0:45）</div>
+        <div class="dw-shot-list">
+          <div class="dw-shot">
+            <div class="dw-shot-num">SHOT 06</div>
+            <div class="dw-shot-content">
+              <div class="dw-shot-time">0:30 — 0:38</div>
+              <div class="dw-shot-desc"><strong>画面：</strong>电视屏幕上裁判吹哨，开球！主角举起啤酒罐，和旁边朋友碰杯，欢呼</div>
+              <div class="dw-shot-desc"><strong>镜头：</strong>侧面中景，电视画面在背景中清晰可见，人物情绪爆发</div>
+              <div class="dw-shot-desc"><strong>字幕：</strong>「开球了！」（大字，动态弹出）</div>
+              <div class="dw-shot-desc"><strong>音效：</strong>电视开球哨声 + 欢呼声，BGM达到高潮</div>
+            </div>
+          </div>
+          <div class="dw-shot">
+            <div class="dw-shot-num">SHOT 07</div>
+            <div class="dw-shot-content">
+              <div class="dw-shot-time">0:38 — 0:45</div>
+              <div class="dw-shot-desc"><strong>画面：</strong>定格在茶几全景：外卖、啤酒、球迷围巾、遥控器，电视蓝光打在桌面，美团外卖Logo自然出现在外卖袋上</div>
+              <div class="dw-shot-desc"><strong>镜头：</strong>固定俯拍，画面渐暗，Logo淡入</div>
+              <div class="dw-shot-desc"><strong>字幕：</strong>「这届球迷，用外卖看球」+ 美团外卖Logo</div>
+              <div class="dw-shot-desc"><strong>音效：</strong>BGM渐弱，电视解说声淡出</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="dw-section">
+        <div class="dw-section-title">🎵 整体音效与剪辑节奏</div>
+        <div class="dw-list">
+          <div class="dw-list-item"><span class="dw-dot"></span><strong>BGM：</strong>第一幕用低沉紧张感体育电子乐，第二幕外卖到达时节奏加快，第三幕开球时达到高潮，结尾渐弱</div>
+          <div class="dw-list-item"><span class="dw-dot"></span><strong>环境音：</strong>全程保留真实环境音（电视声、开门声、开盒声、欢呼声），不做过度处理</div>
+          <div class="dw-list-item"><span class="dw-dot"></span><strong>转场：</strong>第一幕内快切，第二幕慢动作+慢溶，第三幕快切接定格</div>
+          <div class="dw-list-item"><span class="dw-dot"></span><strong>字幕：</strong>白色粗体，底部居中，关键字幕做动态弹出效果，字号32px</div>
+          <div class="dw-list-item"><span class="dw-dot"></span><strong>整体节奏：</strong>前10秒建立期待，中间20秒满足感，最后15秒情绪高潮+品牌收尾</div>
+        </div>
+      </div>
+      <div class="dw-section">
+        <div class="dw-section-title">📋 拍摄注意事项</div>
+        <div class="dw-list">
+          <div class="dw-list-item"><span class="dw-dot green"></span>电视屏幕内容需使用版权安全的素材（赛前节目画面或自制模拟画面）</div>
+          <div class="dw-list-item"><span class="dw-dot green"></span>球衣可穿着但不得出现清晰可辨认的球队队徽</div>
+          <div class="dw-list-item"><span class="dw-dot green"></span>美团外卖袋/App界面需清晰可见，但不做刻意特写，保持自然感</div>
+          <div class="dw-list-item"><span class="dw-dot red"></span>避免使用过于整洁的布景，茶几要有真实的「看球凌乱感」</div>
+        </div>
+      </div>
+    `
+  }
+};
+
+function openDrawer(type) {
+  const data = drawerData[type];
+  if (!data) return;
+  document.getElementById('drawerBadge').textContent = data.badge;
+  document.getElementById('drawerTitle').textContent = data.title;
+  document.getElementById('drawerMeta').textContent = data.meta;
+  document.getElementById('drawerBody').innerHTML = data.html;
+  // 临时移除 phase2Modal 的 backdrop-filter，避免其创建新 stacking context
+  // 导致 position:fixed 的抽屉相对它定位而非 viewport
+  const p2 = document.getElementById('phase2Modal');
+  if (p2) p2.style.backdropFilter = 'none';
+  const overlay = document.getElementById('drawerOverlay');
+  overlay.classList.add('show');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeDrawer() {
+  document.getElementById('drawerOverlay').classList.remove('show');
+  document.body.style.overflow = '';
+  // 恢复 backdrop-filter
+  const p2 = document.getElementById('phase2Modal');
+  if (p2) p2.style.backdropFilter = '';
+}
+
+function closeDrawerOnBg(e) {
+  if (e.target === document.getElementById('drawerOverlay')) closeDrawer();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,769 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>有间编辑部 · AI 内容营销虚拟组织</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+:root {
+  --bg:        #06060f;
+  --purple-1:  #3b2fff;
+  --purple-2:  #7c3aed;
+  --purple-3:  #a855f7;
+  --blue-2:    #60a5fa;
+  --text-main: #f0f0ff;
+  --text-sub:  #94a3b8;
+  --text-dim:  #3a4560;
+  --card-bg:   rgba(255,255,255,0.045);
+  --card-bd:   rgba(255,255,255,0.09);
+}
+
+html { scroll-behavior: smooth; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', sans-serif;
+  background: var(--bg);
+  color: var(--text-main);
+  overflow-x: hidden;
+}
+
+/* ── CANVAS ── */
+#bg-canvas { position:fixed; inset:0; z-index:0; pointer-events:none; }
+
+/* ── NAV ── */
+nav {
+  position: fixed; top:0; left:0; right:0; z-index:100;
+  padding: 16px 52px;
+  display: flex; align-items:center; justify-content:space-between;
+  background: rgba(6,6,15,0.55);
+  backdrop-filter: blur(24px);
+  border-bottom: 1px solid rgba(255,255,255,0.05);
+  transition: background .3s;
+}
+.nav-logo {
+  font-size:15px; font-weight:700; letter-spacing:.3px;
+  background: linear-gradient(90deg,var(--blue-2),var(--purple-3));
+  -webkit-background-clip:text; -webkit-text-fill-color:transparent;
+}
+.nav-links { display:flex; gap:28px; list-style:none; }
+.nav-links a { font-size:13px; color:var(--text-sub); text-decoration:none; transition:color .2s; }
+.nav-links a:hover { color:#fff; }
+.nav-cta {
+  font-size:13px; font-weight:600; color:#fff;
+  background: linear-gradient(135deg,var(--purple-1),var(--purple-3));
+  padding:9px 22px; border-radius:8px; text-decoration:none;
+  box-shadow:0 0 20px rgba(124,58,237,.4);
+  transition: opacity .2s, transform .2s;
+}
+.nav-cta:hover { opacity:.85; transform:translateY(-1px); }
+
+/* ══════════════════════════════
+   HERO
+══════════════════════════════ */
+.hero {
+  position:relative; z-index:1;
+  min-height:100vh;
+  display:flex; flex-direction:column;
+  align-items:center; justify-content:center;
+  text-align:center;
+  padding: 100px 24px 60px;
+  overflow:hidden;
+}
+
+/* 背景光晕 */
+.glow { position:absolute; border-radius:50%; filter:blur(80px); pointer-events:none; }
+.glow-1 { width:700px;height:700px; background:radial-gradient(circle,rgba(59,47,255,.22) 0%,transparent 70%); top:5%;left:50%;transform:translateX(-50%); animation:gd1 9s ease-in-out infinite; }
+.glow-2 { width:420px;height:420px; background:radial-gradient(circle,rgba(168,85,247,.18) 0%,transparent 70%); top:25%;left:12%; animation:gd2 12s ease-in-out infinite; }
+.glow-3 { width:380px;height:380px; background:radial-gradient(circle,rgba(37,99,235,.16) 0%,transparent 70%); top:18%;right:10%; animation:gd3 10s ease-in-out infinite; }
+@keyframes gd1 { 0%,100%{transform:translateX(-50%) translateY(0)} 50%{transform:translateX(-50%) translateY(-28px)} }
+@keyframes gd2 { 0%,100%{transform:translate(0,0)} 40%{transform:translate(18px,-22px)} 70%{transform:translate(-12px,14px)} }
+@keyframes gd3 { 0%,100%{transform:translate(0,0)} 35%{transform:translate(-16px,18px)} 65%{transform:translate(12px,-10px)} }
+
+/* 顶部标签 */
+.hero-badge {
+  display:inline-flex; align-items:center; gap:8px;
+  font-size:11px; font-weight:500; letter-spacing:.8px;
+  color:var(--blue-2);
+  background:rgba(96,165,250,.1); border:1px solid rgba(96,165,250,.22);
+  padding:6px 16px; border-radius:100px; margin-bottom:28px;
+  animation:fadeUp .8s ease both;
+}
+.hero-badge-dot { width:6px;height:6px;border-radius:50%;background:var(--blue-2);box-shadow:0 0 8px var(--blue-2);animation:pdot 2s infinite; }
+@keyframes pdot { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.4;transform:scale(.7)} }
+
+/* 主标题 */
+.hero-title {
+  font-size:clamp(44px,7vw,86px); font-weight:800;
+  line-height:1.1; letter-spacing:-2px; margin-bottom:10px;
+  animation:fadeUp .8s .12s ease both;
+}
+.hero-title .grad {
+  background:linear-gradient(135deg,var(--blue-2) 0%,var(--purple-3) 60%);
+  -webkit-background-clip:text; -webkit-text-fill-color:transparent;
+}
+
+/* 打字机 */
+.hero-type-wrap {
+  font-size:clamp(16px,2.2vw,22px); color:var(--text-sub);
+  height:36px; display:flex; align-items:center; justify-content:center;
+  margin-bottom:16px; animation:fadeUp .8s .25s ease both;
+}
+#tw { color:var(--text-main); font-weight:500; border-right:2px solid var(--purple-3); padding-right:3px; animation:blink .8s step-end infinite; }
+@keyframes blink { 0%,100%{border-color:var(--purple-3)} 50%{border-color:transparent} }
+
+.hero-slogan { font-size:14px; color:var(--text-dim); letter-spacing:.5px; margin-bottom:44px; animation:fadeUp .8s .38s ease both; }
+
+/* CTA */
+.hero-actions { display:flex; gap:14px; align-items:center; animation:fadeUp .8s .5s ease both; margin-bottom:72px; }
+.btn-p {
+  font-size:15px; font-weight:600; color:#fff;
+  background:linear-gradient(135deg,var(--purple-1),var(--purple-3));
+  padding:13px 34px; border-radius:10px; text-decoration:none;
+  box-shadow:0 0 30px rgba(124,58,237,.5),0 4px 20px rgba(0,0,0,.3);
+  transition:transform .2s,box-shadow .2s;
+}
+.btn-p:hover { transform:translateY(-2px); box-shadow:0 0 44px rgba(124,58,237,.7),0 8px 30px rgba(0,0,0,.4); }
+.btn-s {
+  font-size:15px; font-weight:500; color:var(--text-sub);
+  border:1px solid rgba(255,255,255,.12); padding:13px 28px; border-radius:10px;
+  text-decoration:none; transition:border-color .2s,color .2s;
+}
+.btn-s:hover { border-color:rgba(255,255,255,.3); color:#fff; }
+
+/* ══════════════════════════════
+   MEETING SCENE  ← 核心动画区
+══════════════════════════════ */
+.meeting-scene {
+  position:relative;
+  width:min(820px,92vw); height:420px;
+  margin:0 auto;
+  animation:fadeUp .8s .6s ease both;
+}
+
+/* 中心"会议室"标签 */
+.meeting-center {
+  position:absolute; top:50%; left:50%;
+  transform:translate(-50%,-50%);
+  width:110px; height:110px;
+  border-radius:50%;
+  background:radial-gradient(circle,rgba(124,58,237,.25),rgba(59,47,255,.15));
+  border:1px solid rgba(168,85,247,.35);
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  gap:4px; z-index:5;
+  box-shadow:0 0 40px rgba(124,58,237,.3), inset 0 0 30px rgba(59,47,255,.1);
+  animation:center-pulse 3s ease-in-out infinite;
+}
+@keyframes center-pulse {
+  0%,100%{box-shadow:0 0 40px rgba(124,58,237,.3),inset 0 0 30px rgba(59,47,255,.1)}
+  50%{box-shadow:0 0 60px rgba(124,58,237,.5),inset 0 0 40px rgba(59,47,255,.2)}
+}
+.meeting-center-icon { font-size:28px; }
+.meeting-center-label { font-size:10px; font-weight:600; letter-spacing:1.5px; color:rgba(168,85,247,.9); text-transform:uppercase; }
+
+/* 连接线 SVG */
+.meeting-lines {
+  position:absolute; inset:0; z-index:1; pointer-events:none;
+}
+
+/* Agent 节点 */
+.agent-node {
+  position:absolute; z-index:4;
+  width:80px;
+  display:flex; flex-direction:column; align-items:center; gap:6px;
+  transform:translate(-50%,-50%);
+  cursor:default;
+}
+.agent-node-avatar {
+  width:56px; height:56px; border-radius:50%;
+  background:rgba(255,255,255,.05);
+  border:1.5px solid rgba(255,255,255,.1);
+  display:flex; align-items:center; justify-content:center;
+  font-size:24px;
+  transition:transform .3s,border-color .3s,box-shadow .3s;
+  animation:node-float var(--nf-dur,4s) var(--nf-del,0s) ease-in-out infinite;
+  position:relative;
+}
+.agent-node:hover .agent-node-avatar {
+  transform:scale(1.15);
+  border-color:rgba(168,85,247,.6);
+  box-shadow:0 0 20px rgba(168,85,247,.4);
+}
+.agent-node-avatar.speaking {
+  border-color:rgba(96,165,250,.7) !important;
+  box-shadow:0 0 18px rgba(96,165,250,.5) !important;
+  animation:node-float var(--nf-dur,4s) var(--nf-del,0s) ease-in-out infinite, speaking-ring 1s ease-in-out infinite !important;
+}
+@keyframes speaking-ring {
+  0%,100%{box-shadow:0 0 18px rgba(96,165,250,.5),0 0 0 0 rgba(96,165,250,.3)}
+  50%{box-shadow:0 0 24px rgba(96,165,250,.7),0 0 0 8px rgba(96,165,250,0)}
+}
+@keyframes node-float {
+  0%,100%{transform:translateY(0)}
+  50%{transform:translateY(var(--nf-y,-5px))}
+}
+.agent-node-name { font-size:11px; font-weight:600; color:var(--text-main); white-space:nowrap; }
+.agent-node-role { font-size:9px; color:var(--purple-3); letter-spacing:.3px; white-space:nowrap; }
+
+/* 消息气泡 */
+.msg-bubble {
+  position:absolute; z-index:10;
+  max-width:160px;
+  background:rgba(15,12,40,.92);
+  border:1px solid rgba(168,85,247,.3);
+  border-radius:12px;
+  padding:8px 12px;
+  font-size:11px; line-height:1.5; color:var(--text-main);
+  pointer-events:none;
+  opacity:0;
+  transform:scale(.85) translateY(6px);
+  transition:opacity .35s ease, transform .35s ease;
+  box-shadow:0 4px 20px rgba(0,0,0,.4), 0 0 12px rgba(124,58,237,.15);
+  backdrop-filter:blur(8px);
+}
+.msg-bubble.show { opacity:1; transform:scale(1) translateY(0); }
+.msg-bubble .msg-from {
+  font-size:9px; font-weight:700; letter-spacing:.8px;
+  color:var(--purple-3); margin-bottom:3px; text-transform:uppercase;
+}
+.msg-bubble .msg-dot {
+  display:inline-block; width:5px;height:5px;border-radius:50%;
+  background:var(--blue-2); margin-right:5px; vertical-align:middle;
+  box-shadow:0 0 6px var(--blue-2);
+}
+
+/* 活跃连接线动画 */
+.line-active { stroke-dasharray:6 4; animation:dash-flow 1.2s linear infinite; }
+@keyframes dash-flow { to{stroke-dashoffset:-20} }
+
+/* ══════════════════════════════
+   STATS
+══════════════════════════════ */
+.stats-bar {
+  position:relative; z-index:1;
+  display:flex; justify-content:center; gap:64px;
+  padding:56px 48px 64px;
+  animation:fadeUp .8s .7s ease both;
+}
+.stat-item { text-align:center; }
+.stat-num {
+  font-size:42px; font-weight:800; letter-spacing:-1px; display:block;
+  background:linear-gradient(135deg,var(--blue-2),var(--purple-3));
+  -webkit-background-clip:text; -webkit-text-fill-color:transparent;
+}
+.stat-label { font-size:12px; color:var(--text-sub); margin-top:4px; }
+
+.divider { position:relative;z-index:1;height:1px;background:linear-gradient(90deg,transparent,rgba(168,85,247,.25),transparent);margin:0 48px; }
+
+/* ══════════════════════════════
+   AGENTS SECTION
+══════════════════════════════ */
+.section {
+  position:relative; z-index:1;
+  padding:80px 52px; max-width:1200px; margin:0 auto;
+}
+.sec-eye { font-size:10px;font-weight:600;letter-spacing:3px;color:var(--purple-3);text-transform:uppercase;margin-bottom:10px; }
+.sec-h { font-size:clamp(26px,3.5vw,40px);font-weight:700;letter-spacing:-1px;line-height:1.2; }
+.sec-h .hl { background:linear-gradient(90deg,var(--blue-2),var(--purple-3));-webkit-background-clip:text;-webkit-text-fill-color:transparent; }
+.sec-p { font-size:14px;color:var(--text-sub);margin-top:10px;max-width:500px;line-height:1.7; }
+.sec-header { text-align:center;margin-bottom:52px; }
+.sec-header .sec-p { margin-left:auto;margin-right:auto; }
+
+.agents-grid { display:grid;grid-template-columns:repeat(4,1fr);gap:14px; }
+.a-card {
+  background:var(--card-bg); border:1px solid var(--card-bd);
+  border-radius:16px; padding:22px 18px;
+  transition:transform .3s cubic-bezier(.34,1.56,.64,1),border-color .3s,box-shadow .3s,background .3s;
+  animation:node-float var(--nf-dur,4s) var(--nf-del,0s) ease-in-out infinite;
+}
+.a-card:hover {
+  transform:translateY(-8px) scale(1.02);
+  border-color:rgba(168,85,247,.4);
+  box-shadow:0 20px 50px rgba(124,58,237,.22),0 0 0 1px rgba(168,85,247,.18);
+  background:rgba(255,255,255,.07);
+  animation-play-state:paused;
+}
+.a-emoji { font-size:30px;margin-bottom:10px;display:block;filter:drop-shadow(0 0 10px rgba(168,85,247,.45)); }
+.a-name { font-size:14px;font-weight:600;color:var(--text-main);margin-bottom:4px; }
+.a-role { font-size:10px;color:var(--purple-3);font-weight:500;letter-spacing:.5px;margin-bottom:7px; }
+.a-desc { font-size:12px;color:var(--text-sub);line-height:1.6; }
+.a-status { display:inline-flex;align-items:center;gap:5px;font-size:10px;color:#22c55e;margin-top:10px; }
+.a-status::before { content:'';width:5px;height:5px;border-radius:50%;background:#22c55e;box-shadow:0 0 6px #22c55e;animation:pdot 2s infinite; }
+
+/* ══════════════════════════════
+   FEATURES
+══════════════════════════════ */
+.features-grid { display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:52px; }
+.f-card {
+  background:var(--card-bg); border:1px solid var(--card-bd);
+  border-radius:18px; padding:28px 24px;
+  opacity:0; transform:translateY(28px);
+  transition:border-color .3s,box-shadow .3s,transform .3s;
+}
+.f-card.vis { opacity:1;transform:translateY(0);transition:opacity .55s ease,transform .55s ease,border-color .3s,box-shadow .3s; }
+.f-card:hover { transform:translateY(-4px);border-color:rgba(96,165,250,.28);box-shadow:0 12px 36px rgba(59,47,255,.14); }
+.f-icon { width:46px;height:46px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:20px;margin-bottom:18px;background:linear-gradient(135deg,rgba(59,47,255,.18),rgba(168,85,247,.18));border:1px solid rgba(168,85,247,.18); }
+.f-title { font-size:16px;font-weight:600;margin-bottom:8px; }
+.f-desc { font-size:13px;color:var(--text-sub);line-height:1.7; }
+
+/* ══════════════════════════════
+   FLOW
+══════════════════════════════ */
+.flow-row { display:flex;gap:0;margin-top:52px;align-items:stretch; }
+.flow-item {
+  flex:1;text-align:center;padding:28px 16px;position:relative;
+  opacity:0;transform:translateY(18px);
+}
+.flow-item.vis { opacity:1;transform:translateY(0);transition:opacity .5s ease,transform .5s ease; }
+.flow-item:not(:last-child)::after { content:'→';position:absolute;right:-10px;top:50%;transform:translateY(-50%);font-size:18px;color:var(--purple-3);opacity:.45; }
+.flow-num { width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,var(--purple-1),var(--purple-3));display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;margin:0 auto 14px;box-shadow:0 0 18px rgba(124,58,237,.4); }
+.flow-lbl { font-size:14px;font-weight:600;margin-bottom:6px; }
+.flow-sub { font-size:12px;color:var(--text-sub);line-height:1.6; }
+
+/* ══════════════════════════════
+   CTA
+══════════════════════════════ */
+.cta-section { position:relative;z-index:1;padding:90px 48px;text-align:center; }
+.cta-inner {
+  max-width:600px;margin:0 auto;
+  background:linear-gradient(135deg,rgba(59,47,255,.1),rgba(168,85,247,.1));
+  border:1px solid rgba(168,85,247,.2);border-radius:26px;padding:60px 44px;
+  position:relative;overflow:hidden;
+}
+.cta-inner::before { content:'';position:absolute;top:-40%;left:50%;transform:translateX(-50%);width:280px;height:280px;border-radius:50%;background:radial-gradient(circle,rgba(124,58,237,.18) 0%,transparent 70%);filter:blur(40px); }
+.cta-title { font-size:clamp(22px,3vw,34px);font-weight:700;letter-spacing:-.5px;margin-bottom:14px;position:relative; }
+.cta-desc { font-size:14px;color:var(--text-sub);line-height:1.7;margin-bottom:32px;position:relative; }
+.cta-btn {
+  font-size:15px;font-weight:600;color:#fff;
+  background:linear-gradient(135deg,var(--purple-1),var(--purple-3));
+  padding:15px 44px;border-radius:12px;text-decoration:none;display:inline-block;
+  box-shadow:0 0 36px rgba(124,58,237,.5);position:relative;
+  transition:transform .2s,box-shadow .2s;
+}
+.cta-btn:hover { transform:translateY(-2px);box-shadow:0 0 54px rgba(124,58,237,.7); }
+
+/* ══════════════════════════════
+   FOOTER
+══════════════════════════════ */
+footer {
+  position:relative;z-index:1;
+  padding:28px 52px;border-top:1px solid rgba(255,255,255,.05);
+  display:flex;align-items:center;justify-content:space-between;
+}
+.footer-logo { font-size:13px;font-weight:600;background:linear-gradient(90deg,var(--blue-2),var(--purple-3));-webkit-background-clip:text;-webkit-text-fill-color:transparent; }
+.footer-copy { font-size:11px;color:var(--text-dim); }
+
+/* ══════════════════════════════
+   UTILS
+══════════════════════════════ */
+@keyframes fadeUp { from{opacity:0;transform:translateY(22px)} to{opacity:1;transform:translateY(0)} }
+
+@media(max-width:900px){
+  nav{padding:14px 20px;}
+  .nav-links{display:none;}
+  .agents-grid{grid-template-columns:repeat(2,1fr);}
+  .features-grid{grid-template-columns:1fr;}
+  .flow-row{flex-direction:column;}
+  .flow-item:not(:last-child)::after{content:'↓';right:auto;top:auto;bottom:-12px;left:50%;transform:translateX(-50%);}
+  .stats-bar{gap:36px;flex-wrap:wrap;}
+  .section{padding:56px 20px;}
+  .meeting-scene{height:320px;}
+}
+</style>
+</head>
+<body>
+
+<canvas id="bg-canvas"></canvas>
+
+<!-- NAV -->
+<nav id="main-nav">
+  <div class="nav-logo">有间编辑部</div>
+  <ul class="nav-links">
+    <li><a href="#agents">虚拟团队</a></li>
+    <li><a href="#features">核心能力</a></li>
+    <li><a href="#flow">工作流程</a></li>
+  </ul>
+  <a href="portal-demo.html" class="nav-cta">进入工作台 →</a>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="glow glow-1"></div>
+  <div class="glow glow-2"></div>
+  <div class="glow glow-3"></div>
+
+  <div class="hero-badge"><span class="hero-badge-dot"></span>Content Marketing Agent Team · 内容营销虚拟组织</div>
+
+  <h1 class="hero-title">训练一间<br><span class="grad">AI 虚拟编辑部</span></h1>
+
+  <div class="hero-type-wrap"><span id="tw"></span></div>
+  <p class="hero-slogan">让一个人，可以调度一间虚拟内容公司</p>
+
+  <div class="hero-actions">
+    <a href="portal-demo.html" class="btn-p">进入工作台</a>
+    <a href="#agents" class="btn-s">了解团队 ↓</a>
+  </div>
+
+  <!-- ★ 会议动画场景 ★ -->
+  <div class="meeting-scene" id="meetingScene">
+
+    <!-- SVG 连接线 -->
+    <svg class="meeting-lines" id="meetingLines" viewBox="0 0 820 420" preserveAspectRatio="xMidYMid meet"></svg>
+
+    <!-- 中心会议室 -->
+    <div class="meeting-center">
+      <span class="meeting-center-icon">🏛️</span>
+      <span class="meeting-center-label">选题会</span>
+    </div>
+
+    <!-- 8 个 Agent 节点，位置用 top/left % 定位 -->
+    <div class="agent-node" id="node-0" style="top:12%;left:50%;--nf-dur:4.1s;--nf-del:0s;--nf-y:-6px;">
+      <div class="agent-node-avatar" id="av-0">🧭</div>
+      <div class="agent-node-name">主编</div>
+      <div class="agent-node-role">Chief Editor</div>
+    </div>
+    <div class="agent-node" id="node-1" style="top:26%;left:82%;--nf-dur:3.8s;--nf-del:.4s;--nf-y:-5px;">
+      <div class="agent-node-avatar" id="av-1">👂</div>
+      <div class="agent-node-name">八卦雷达</div>
+      <div class="agent-node-role">Trend Sensor</div>
+    </div>
+    <div class="agent-node" id="node-2" style="top:62%;left:88%;--nf-dur:4.4s;--nf-del:.8s;--nf-y:-7px;">
+      <div class="agent-node-avatar" id="av-2">🌊</div>
+      <div class="agent-node-name">舆论专家</div>
+      <div class="agent-node-role">Opinion Analyst</div>
+    </div>
+    <div class="agent-node" id="node-3" style="top:86%;left:68%;--nf-dur:4.0s;--nf-del:1.2s;--nf-y:-5px;">
+      <div class="agent-node-avatar" id="av-3">🧠</div>
+      <div class="agent-node-name">用户洞察</div>
+      <div class="agent-node-role">User Insight</div>
+    </div>
+    <div class="agent-node" id="node-4" style="top:86%;left:32%;--nf-dur:4.3s;--nf-del:.2s;--nf-y:-6px;">
+      <div class="agent-node-avatar" id="av-4">✍️</div>
+      <div class="agent-node-name">撰稿专家</div>
+      <div class="agent-node-role">Content Writer</div>
+    </div>
+    <div class="agent-node" id="node-5" style="top:62%;left:12%;--nf-dur:3.9s;--nf-del:.6s;--nf-y:-5px;">
+      <div class="agent-node-avatar" id="av-5">📺</div>
+      <div class="agent-node-name">平台专家</div>
+      <div class="agent-node-role">Platform Expert</div>
+    </div>
+    <div class="agent-node" id="node-6" style="top:26%;left:18%;--nf-dur:4.5s;--nf-del:1.0s;--nf-y:-7px;">
+      <div class="agent-node-avatar" id="av-6">🧑‍🚀</div>
+      <div class="agent-node-name">达人专家</div>
+      <div class="agent-node-role">KOL Strategist</div>
+    </div>
+    <div class="agent-node" id="node-7" style="top:50%;left:50%;margin-top:80px;--nf-dur:4.2s;--nf-del:1.4s;--nf-y:-5px;">
+      <div class="agent-node-avatar" id="av-7">📊</div>
+      <div class="agent-node-name">数据复盘</div>
+      <div class="agent-node-role">Data Analyst</div>
+    </div>
+
+    <!-- 消息气泡容器（JS 动态插入） -->
+    <div id="bubbleContainer" style="position:absolute;inset:0;pointer-events:none;z-index:10;"></div>
+  </div>
+</section>
+
+<!-- STATS -->
+<div class="stats-bar">
+  <div class="stat-item"><span class="stat-num" data-target="8">0</span><div class="stat-label">专属 Agent 岗位</div></div>
+  <div class="stat-item"><span class="stat-num" data-target="2">0</span><div class="stat-label">会议机制</div></div>
+  <div class="stat-item"><span class="stat-num" data-target="6">0</span><div class="stat-label">记忆维度</div></div>
+  <div class="stat-item"><span class="stat-num" data-target="3">0</span><div class="stat-label">稳定交付物</div></div>
+</div>
+
+<div class="divider"></div>
+
+<!-- AGENTS -->
+<section class="section" id="agents">
+  <div class="sec-header">
+    <div class="sec-eye">Virtual Team</div>
+    <h2 class="sec-h">每个 Agent 都是<span class="hl">真实的虚拟同事</span></h2>
+    <p class="sec-p">有岗位目标、长期记忆、工具权限、发言风格和交付标准。不是聊天角色，而是虚拟组织成员。</p>
+  </div>
+  <div class="agents-grid">
+    <div class="a-card" style="--nf-dur:4.2s;--nf-del:0s;--nf-y:-6px;"><span class="a-emoji">🧭</span><div class="a-name">主编 Agent</div><div class="a-role">Chief Editor</div><div class="a-desc">定方向、控调性、收敛争论，形成最终内容方案。</div><div class="a-status">在线待命</div></div>
+    <div class="a-card" style="--nf-dur:3.8s;--nf-del:.4s;--nf-y:-5px;"><span class="a-emoji">👂</span><div class="a-name">八卦雷达</div><div class="a-role">Trend Sensor</div><div class="a-desc">捕捉圈层暗流、平台新梗、潜在话题和新鲜表达。</div><div class="a-status">扫描中</div></div>
+    <div class="a-card" style="--nf-dur:4.5s;--nf-del:.8s;--nf-y:-7px;"><span class="a-emoji">🌊</span><div class="a-name">舆论专家</div><div class="a-role">Opinion Analyst</div><div class="a-desc">判断情绪水位、争议风险、传播势能和翻车点。</div><div class="a-status">在线待命</div></div>
+    <div class="a-card" style="--nf-dur:4.0s;--nf-del:1.2s;--nf-y:-5px;"><span class="a-emoji">🧠</span><div class="a-name">用户洞察</div><div class="a-role">User Insight</div><div class="a-desc">提炼用户真实痛点、反对意见和自然语言表达。</div><div class="a-status">在线待命</div></div>
+    <div class="a-card" style="--nf-dur:4.3s;--nf-del:.2s;--nf-y:-6px;"><span class="a-emoji">✍️</span><div class="a-name">撰稿专家</div><div class="a-role">Content Writer</div><div class="a-desc">产出标题、脚本、图文、长文、评论区话术。</div><div class="a-status">创作中</div></div>
+    <div class="a-card" style="--nf-dur:3.9s;--nf-del:.6s;--nf-y:-5px;"><span class="a-emoji">📺</span><div class="a-name">平台专家</div><div class="a-role">Platform Expert</div><div class="a-desc">理解小红书、抖音、视频号等平台内容分发机制。</div><div class="a-status">在线待命</div></div>
+    <div class="a-card" style="--nf-dur:4.6s;--nf-del:1.0s;--nf-y:-7px;"><span class="a-emoji">🧑‍🚀</span><div class="a-name">达人专家</div><div class="a-role">KOL Strategist</div><div class="a-desc">KOL 分层、达人 brief、合作话术和真实感判断。</div><div class="a-status">在线待命</div></div>
+    <div class="a-card" style="--nf-dur:4.1s;--nf-del:1.4s;--nf-y:-5px;"><span class="a-emoji">📊</span><div class="a-name">数据复盘官</div><div class="a-role">Data Analyst</div><div class="a-desc">效果归因、舆情变化、复盘报告、写回经验库。</div><div class="a-status">分析中</div></div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- FEATURES -->
+<section class="section" id="features">
+  <div class="sec-header">
+    <div class="sec-eye">Core Capabilities</div>
+    <h2 class="sec-h">不是工具，是<span class="hl">内容组织能力</span></h2>
+    <p class="sec-p">从单点 AI 生成，升级为有岗位、有记忆、有会议、有交付、有复盘的 Agent Team。</p>
+  </div>
+  <div class="features-grid">
+    <div class="f-card"><div class="f-icon">🗓️</div><div class="f-title">两种会议机制</div><div class="f-desc">选题会负责无目的涌现，保持内容嗅觉；项目会负责有调度交付，确保可控可追踪。</div></div>
+    <div class="f-card"><div class="f-icon">🧬</div><div class="f-title">六维组织记忆</div><div class="f-desc">品牌、人群、平台、案例、项目、角色六维记忆，把每次经验写进组织资产，持续进化。</div></div>
+    <div class="f-card"><div class="f-icon">⚡</div><div class="f-title">自动调度派工</div><div class="f-desc">Orchestrator 自动拆任务、派 Agent、设截止时间，并行产出，主编收敛，人类拍板。</div></div>
+    <div class="f-card"><div class="f-icon">📦</div><div class="f-title">三类稳定交付</div><div class="f-desc">选题池、内容战役方案、复盘报告——每次会议都沉淀纪要和下一步行动。</div></div>
+    <div class="f-card"><div class="f-icon">🛡️</div><div class="f-title">内置风险护栏</div><div class="f-desc">黑脸 Agent 固定挑刺，事实型内容必须有来源，重要项目保留人类审批和最终拍板。</div></div>
+    <div class="f-card"><div class="f-icon">🔄</div><div class="f-title">持续进化迭代</div><div class="f-desc">上线后必须复盘，经验写回记忆和 skill，让组织能力随每次项目不断积累成长。</div></div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- FLOW -->
+<section class="section" id="flow">
+  <div class="sec-header">
+    <div class="sec-eye">Workflow</div>
+    <h2 class="sec-h">从 Brief 到<span class="hl">内容战役包</span></h2>
+    <p class="sec-p">一旦有明确业务目标，系统从无目的涌现切换到有调度交付。</p>
+  </div>
+  <div class="flow-row">
+    <div class="flow-item"><div class="flow-num">01</div><div class="flow-lbl">输入 Brief</div><div class="flow-sub">业务目标、人群、平台、时间、预算、品牌边界</div></div>
+    <div class="flow-item"><div class="flow-num">02</div><div class="flow-lbl">自动拆解</div><div class="flow-sub">舆论、用户、平台、达人、文案、风险多个子任务</div></div>
+    <div class="flow-item"><div class="flow-num">03</div><div class="flow-lbl">并行产出</div><div class="flow-sub">每个 Agent 基于记忆和工具输出专业判断</div></div>
+    <div class="flow-item"><div class="flow-num">04</div><div class="flow-lbl">Review 收敛</div><div class="flow-sub">主编收敛，黑脸挑刺，人类负责人判断拍板</div></div>
+    <div class="flow-item"><div class="flow-num">05</div><div class="flow-lbl">交付复盘</div><div class="flow-sub">方案包、执行包、复盘结论写回记忆</div></div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section class="cta-section">
+  <div class="cta-inner">
+    <h2 class="cta-title">准备好训练你的<br>虚拟编辑部了吗？</h2>
+    <p class="cta-desc">本周训练好，下周开始跑真实 brief。<br>让一个人，可以调度一间虚拟内容公司。</p>
+    <a href="portal-demo.html" class="cta-btn">进入工作台 →</a>
+  </div>
+</section>
+
+<footer>
+  <div class="footer-logo">有间编辑部</div>
+  <div class="footer-copy">Content Marketing Agent Team · AI 内容营销虚拟组织</div>
+</footer>
+
+<script>
+/* ══════════════════════════════
+   粒子背景
+══════════════════════════════ */
+(function(){
+  const c=document.getElementById('bg-canvas'),ctx=c.getContext('2d');
+  let W,H;
+  function resize(){W=c.width=window.innerWidth;H=c.height=window.innerHeight;}
+  resize(); window.addEventListener('resize',resize);
+  const COLS=['rgba(96,165,250,','rgba(168,85,247,','rgba(59,47,255,','rgba(255,255,255,'];
+  const pts=Array.from({length:70},()=>({
+    x:Math.random()*window.innerWidth, y:Math.random()*window.innerHeight,
+    r:Math.random()*1.4+.3,
+    vx:(Math.random()-.5)*.25, vy:(Math.random()-.5)*.25,
+    col:COLS[Math.floor(Math.random()*COLS.length)],
+    a:Math.random()*.45+.08
+  }));
+  function draw(){
+    ctx.clearRect(0,0,W,H);
+    for(let i=0;i<pts.length;i++){
+      for(let j=i+1;j<pts.length;j++){
+        const dx=pts[i].x-pts[j].x,dy=pts[i].y-pts[j].y,d=Math.sqrt(dx*dx+dy*dy);
+        if(d<110){ctx.beginPath();ctx.strokeStyle=`rgba(168,85,247,${.055*(1-d/110)})`;ctx.lineWidth=.5;ctx.moveTo(pts[i].x,pts[i].y);ctx.lineTo(pts[j].x,pts[j].y);ctx.stroke();}
+      }
+    }
+    pts.forEach(p=>{
+      ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);
+      ctx.fillStyle=p.col+p.a+')';ctx.fill();
+      p.x+=p.vx; p.y+=p.vy;
+      if(p.x<0)p.x=W; if(p.x>W)p.x=0;
+      if(p.y<0)p.y=H; if(p.y>H)p.y=0;
+    });
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+
+/* ══════════════════════════════
+   打字机
+══════════════════════════════ */
+(function(){
+  const el=document.getElementById('tw');
+  const phrases=['有岗位 · 有记忆 · 有会议 · 有交付','无调度涌现 × 有调度交付','从"一个 AI 写内容"到"一组虚拟同事"','让创意工作变成组织能力'];
+  let pi=0,ci=0,del=false;
+  function tick(){
+    const ph=phrases[pi];
+    if(!del){el.textContent=ph.slice(0,++ci);if(ci===ph.length){del=true;setTimeout(tick,2200);return;}}
+    else{el.textContent=ph.slice(0,--ci);if(ci===0){del=false;pi=(pi+1)%phrases.length;}}
+    setTimeout(tick,del?28:58);
+  }
+  setTimeout(tick,900);
+})();
+
+/* ══════════════════════════════
+   数字滚动
+══════════════════════════════ */
+(function(){
+  const obs=new IntersectionObserver(entries=>{
+    entries.forEach(e=>{
+      if(!e.isIntersecting)return;
+      const el=e.target,target=+el.dataset.target;
+      let cur=0;const step=Math.ceil(target/28);
+      const t=setInterval(()=>{cur=Math.min(cur+step,target);el.textContent=cur;if(cur>=target)clearInterval(t);},38);
+      obs.unobserve(el);
+    });
+  },{threshold:.5});
+  document.querySelectorAll('.stat-num[data-target]').forEach(n=>obs.observe(n));
+})();
+
+/* ══════════════════════════════
+   滚动淡入
+══════════════════════════════ */
+(function(){
+  const obs=new IntersectionObserver(entries=>{
+    entries.forEach((e,i)=>{
+      if(e.isIntersecting){setTimeout(()=>e.target.classList.add('vis'),i*75);obs.unobserve(e.target);}
+    });
+  },{threshold:.12});
+  document.querySelectorAll('.f-card,.flow-item').forEach(c=>obs.observe(c));
+})();
+
+/* ══════════════════════════════
+   Nav 滚动
+══════════════════════════════ */
+window.addEventListener('scroll',()=>{
+  document.getElementById('main-nav').style.background=
+    window.scrollY>60?'rgba(6,6,15,.92)':'rgba(6,6,15,.55)';
+});
+
+/* ══════════════════════════════
+   ★ 会议动画系统 ★
+══════════════════════════════ */
+(function(){
+  const scene = document.getElementById('meetingScene');
+  const svgEl  = document.getElementById('meetingLines');
+  const bubbleContainer = document.getElementById('bubbleContainer');
+
+  // 8 个节点的中心坐标（对应 top/left %，场景 820×420）
+  const W=820, H=420;
+  const nodePositions = [
+    {x:.50,y:.12}, // 0 主编
+    {x:.82,y:.26}, // 1 八卦雷达
+    {x:.88,y:.62}, // 2 舆论专家
+    {x:.68,y:.86}, // 3 用户洞察
+    {x:.32,y:.86}, // 4 撰稿专家
+    {x:.12,y:.62}, // 5 平台专家
+    {x:.18,y:.26}, // 6 达人专家
+    {x:.50,y:.74}, // 7 数据复盘（底部中间）
+  ];
+  const cx=.50, cy=.50; // 中心
+
+  // 把比例坐标转成 SVG 坐标
+  function px(rx){return rx*W;}
+  function py(ry){return ry*H;}
+
+  // 画静态连接线（所有节点 → 中心）
+  function drawStaticLines(){
+    svgEl.innerHTML='';
+    nodePositions.forEach((p,i)=>{
+      const line=document.createElementNS('http://www.w3.org/2000/svg','line');
+      line.setAttribute('x1',px(p.x)); line.setAttribute('y1',py(p.y));
+      line.setAttribute('x2',px(cx));  line.setAttribute('y2',py(cy));
+      line.setAttribute('stroke','rgba(168,85,247,0.12)');
+      line.setAttribute('stroke-width','1');
+      line.id=`line-${i}`;
+      svgEl.appendChild(line);
+    });
+  }
+  drawStaticLines();
+
+  // 激活某条线（高亮 + 流动）
+  function activateLine(i, duration){
+    const line=document.getElementById(`line-${i}`);
+    if(!line)return;
+    line.setAttribute('stroke','rgba(96,165,250,0.55)');
+    line.setAttribute('stroke-width','1.5');
+    line.classList.add('line-active');
+    setTimeout(()=>{
+      line.setAttribute('stroke','rgba(168,85,247,0.12)');
+      line.setAttribute('stroke-width','1');
+      line.classList.remove('line-active');
+    }, duration);
+  }
+
+  // 让某个 avatar 进入"发言"状态
+  function setSpeaking(i, duration){
+    const av=document.getElementById(`av-${i}`);
+    if(!av)return;
+    av.classList.add('speaking');
+    setTimeout(()=>av.classList.remove('speaking'), duration);
+  }
+
+  // 会议消息库
+  const messages = [
+    {from:0, name:'主编',    text:'今天选题方向：世界杯 × 美食外卖，有没有反常识角度？'},
+    {from:1, name:'八卦雷达', text:'小红书上"球迷宵夜"话题最近涨得很快，可以蹭。'},
+    {from:2, name:'舆论专家', text:'注意：上次类似话题有翻车风险，建议加情感锚点。'},
+    {from:6, name:'达人专家', text:'有几个美食 KOL 正在找世界杯联名，可以快速对接。'},
+    {from:3, name:'用户洞察', text:'用户真实语言是"看球不知道点啥"，不是"美食推荐"。'},
+    {from:4, name:'撰稿专家', text:'标题方向：「看球必备」比「世界杯美食」点击率高 2x。'},
+    {from:5, name:'平台专家', text:'抖音现在推"实时热点"内容，建议同步发短视频。'},
+    {from:7, name:'数据复盘', text:'上周同类内容互动率 4.2%，高于均值，可以加大投入。'},
+    {from:0, name:'主编',    text:'好，方向定了：「看球宵夜指南」，撰稿今晚出初稿。'},
+    {from:1, name:'八卦雷达', text:'发现新梗：「输了就点外卖」正在圈层扩散，可用！'},
+    {from:2, name:'舆论专家', text:'情绪水位偏高，建议用轻松调性，避免过度营销感。'},
+    {from:3, name:'用户洞察', text:'目标用户：25-35岁男性，深夜场景，决策时间 < 30秒。'},
+  ];
+
+  let msgIndex = 0;
+  let activeBubbles = [];
+
+  // 在节点附近创建气泡
+  function showBubble(msg){
+    const p = nodePositions[msg.from];
+    const sceneRect = scene.getBoundingClientRect();
+
+    // 计算气泡位置（相对 scene）
+    let bx = p.x * W;
+    let by = p.y * H;
+
+    // 根据节点位置决定气泡偏移方向
+    const offX = p.x > 0.5 ? -170 : (p.x < 0.3 ? 10 : -80);
+    const offY = p.y < 0.3 ? 30 : (p.y > 0.7 ? -80 : -70);
+
+    const bubble = document.createElement('div');
+    bubble.className = 'msg-bubble';
+    bubble.style.left = (bx + offX) + 'px';
+    bubble.style.top  = (by + offY) + 'px';
+    bubble.innerHTML = `<div class="msg-from"><span class="msg-dot"></span>${msg.name}</div>${msg.text}`;
+    bubbleContainer.appendChild(bubble);
+
+    // 触发显示动画
+    requestAnimationFrame(()=>{
+      requestAnimationFrame(()=>bubble.classList.add('show'));
+    });
+
+    // 激活对应连接线和头像
+    activateLine(msg.from, 2800);
+    setSpeaking(msg.from, 2800);
+
+    // 3.5s 后淡出并移除
+    setTimeout(()=>{
+      bubble.classList.remove('show');
+      setTimeout(()=>bubble.remove(), 400);
+    }, 3200);
+  }
+
+  // 主循环：每 2.2s 显示一条消息
+  function nextMessage(){
+    const msg = messages[msgIndex % messages.length];
+    msgIndex++;
+    showBubble(msg);
+    setTimeout(nextMessage, 2400);
+  }
+
+  // 延迟 1.5s 启动，等页面渲染完
+  setTimeout(nextMessage, 1500);
+
+  // 响应式：场景尺寸变化时重绘线条
+  window.addEventListener('resize', drawStaticLines);
+})();
+</script>
+</body>
+</html>
