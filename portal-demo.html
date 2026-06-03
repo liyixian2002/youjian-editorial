@@ -242,6 +242,7 @@ body {
 .agent-chip.content { background: rgba(34,197,94,0.1); color: #22c55e; border-color: rgba(34,197,94,0.2); }
 .agent-chip.opinion { background: rgba(168,85,247,0.1); color: #a855f7; border-color: rgba(168,85,247,0.2); }
 .agent-chip.demo { background: rgba(251,191,36,0.1); color: #fbbf24; border-color: rgba(251,191,36,0.2); }
+.agent-chip.marketing { background: rgba(20,184,166,0.1); color: #14b8a6; border-color: rgba(20,184,166,0.2); }
 .agent-chip.inactive { opacity: 0.3; }
 
 /* ── 启动按钮 ── */
@@ -924,6 +925,7 @@ body {
       <span class="agent-chip owner">🧭 主编</span>
       <span class="agent-chip content">✍️ 内容选题</span>
       <span class="agent-chip opinion">🌊 舆论风险</span>
+      <span class="agent-chip marketing">📊 营销策略</span>
       <span class="agent-chip devil">😈 黑脸</span>
       <span class="agent-chip demo">🚀 Demo执行</span>
     </div>
@@ -967,6 +969,7 @@ body {
         <span class="agent-chip owner inactive">🧭 主编</span>
         <span class="agent-chip content inactive">✍️ 内容选题</span>
         <span class="agent-chip opinion inactive">🌊 舆论风险</span>
+        <span class="agent-chip marketing inactive">📊 营销策略</span>
         <span class="agent-chip devil inactive">😈 黑脸</span>
         <span class="agent-chip demo inactive">🚀 Demo执行</span>
       </div>
@@ -1212,6 +1215,7 @@ const phase1Messages = [
   { role:'owner', roleLabel:'Owner', cls:'owner', text:'我刚看到饿了么世界杯夜宵节首日 GMV 涨了 23%，我们能不能跟？有没有差异化的切入点，不要只是复制他们的夜宵节形式。' },
   { role:'opinion', roleLabel:'舆论专家', cls:'opinion', text:'从舆论水位来看，世界杯热度确定性很高，但"夜宵节"这个词已经被饿了么占位了。用户现在看到类似活动会有"又是这套"的疲劳感。建议找一个更有情感共鸣的角度，而不是功能性促销。' },
   { role:'content', roleLabel:'内容选题', cls:'content', text:'我看了一下案例库，最有效的世界杯营销不是绑定赛事结果，而是绑定"看球仪式感"。瑞幸的"进球免费喝"是赛事绑定，百威的"球迷身份证"是身份认同——后者传播周期更长，用户主动参与度更高。我们可以走身份认同这条路。' },
+  { role:'marketing', roleLabel:'📊 营销策略', cls:'marketing', text:'从业务目标来看，拉新和提升夜间订单是两个不同的转化路径。拉新需要强钩子——建议设计"首单立减"的赛事专属权益，和身份认同内容配合；夜间订单提升更依赖场景触达，可以在比赛开球前 30 分钟做 push 提醒，转化率会比常规时段高 2-3 倍。两个目标要分开设计落地动作。' },
   { role:'devil', roleLabel:'😈 黑脸', cls:'devil', text:'先泼冷水：身份认同这个方向听起来好，但执行起来很容易变成"假球迷内容"——用户一眼看出是品牌做的，不是真实的球迷表达。如果达人选错了，或者文案太刻意，反而会被嘲"品牌装球迷"。这个风险你们想清楚了吗？' },
   { role:'content', roleLabel:'内容选题', cls:'content', text:'黑脸说得对。所以达人选择很关键——要选真实的球迷博主，而不是泛生活类达人硬蹭热点。内容要以第一人称讲"我的看球仪式"，外卖自然出现在场景里，不强调促销。真实感是这个方向成立的前提。' },
   { role:'editor', roleLabel:'主编', cls:'editor', text:'好，我来收一下目前的讨论。方向是成立的：不做"夜宵节"，做"球迷身份认同"。核心是让用户说"我就是这样看球的"，外卖是看球仪式的一部分，不是促销工具。黑脸的风险点也要写进执行规范——达人必须是真实球迷，内容不能有广告感。' }
@@ -1269,6 +1273,7 @@ const phase2Messages = [
   { role:'demo', roleLabel:'🚀 Demo执行', cls:'demo', text:'达人 brief 我来起草：目标是生活类 + 球迷垂类达人，粉丝量级 10w-100w 腰部为主。核心诉求是真实还原"在家看球"场景，外卖自然出现在画面中，不强调促销。禁忌：不要开箱式拍法，不要强调价格。' },
   { role:'content', roleLabel:'内容选题', cls:'content', text:'小红书文案方向：标题「在家看球的正确打开方式🏆」，以第一人称讲述"我的看球仪式感"，自然带出外卖品类（啤酒、小龙虾、烤串）。结尾引导：你们看球都点什么？评论区晒单。标签：#世界杯 #在家看球 #外卖仪式感。' },
   { role:'demo', roleLabel:'🚀 Demo执行', cls:'demo', text:'短视频脚本三幕结构：第一幕（0-10s）球迷在家准备看球，手机下单外卖；第二幕（10-30s）外卖到了，摆上桌，开球了，一家人欢呼；第三幕（30-45s）字幕"这届世界杯，用美团看球"，品牌露出。时长控制在 30-45 秒。' },
+  { role:'marketing', roleLabel:'📊 营销策略', cls:'marketing', text:'补充转化设计：内容种草和权益承接要打通。建议在达人视频评论区置顶"开球前下单立减 15 元"的专属链接，把内容流量直接导入转化。另外小红书笔记结尾的"评论区晒单"互动，可以设计成晒单返券机制，把 UGC 变成二次传播素材。' },
   { role:'devil', roleLabel:'😈 黑脸', cls:'devil', text:'补充一个执行风险：短视频第二幕的"一家人欢呼"场景，如果拍得太完美会有广告感。建议加一些真实的"看球失误"细节，比如球没进、大家叹气，然后继续吃外卖——这种真实感才能让用户共鸣。' },
   { role:'editor', roleLabel:'主编', cls:'editor', text:'好，方案包已经成型。四个方向都有了：主画面、达人 brief、小红书文案、短视频脚本。黑脸的执行细节也要写进去。方案包已就绪，请负责人确认是否启动项目。' }
 ];
